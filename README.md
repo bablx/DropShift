@@ -11,6 +11,14 @@ Step 1 of 6: a clickable app with sample data. No accounts, no internet services
 
 To see it on the computer, press `w` in the same window.
 
+## Share it with friends
+
+Friends need Expo Go for SDK 58. This link works on any phone, even when the computer is off:
+
+`exp://u.expo.dev/b78d7930-bde0-4b81-b378-ca187c63aec6?channel-name=preview&runtime-version=exposdk:58.0.0`
+
+To send them your latest changes, run `npx eas-cli@latest update --channel preview --environment preview --message "What changed"`. The link stays the same.
+
 ## Sample details
 
 - Login code: `123456`. Any 10-digit mobile number that starts with 6 to 9 works.

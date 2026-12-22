@@ -37,6 +37,18 @@
     "scheme": "dropshift",
     "experiments": {
       "typedRoutes": true
+    },
+    "owner": "bbaix",
+    "extra": {
+      "eas": {
+        "projectId": "b78d7930-bde0-4b81-b378-ca187c63aec6"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/b78d7930-bde0-4b81-b378-ca187c63aec6"
     }
   }
 }
