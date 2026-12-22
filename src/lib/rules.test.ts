@@ -1,0 +1,54 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { PEOPLE, SKILLS } from '../data/sample.ts';
+import * as r from './rules.ts';
+
+const base = { skill: r.ALL_SKILLS, km: 3, age: 'Any age', gender: 'Anyone' } as const;
+
+test('money is written the Indian way', () => {
+  assert.deepEqual([80, 900, 3150, 125000, 12345678].map(r.rupees), ['₹80', '₹900', '₹3,150', '₹1,25,000', '₹1,23,45,678']);
+});
+test('people come closest first', () => {
+  const km = r.findPeople(PEOPLE, base).map((p) => p.km);
+  assert.deepEqual(km, [...km].sort((a, b) => a - b));
+});
+test('nobody under 18 is shown', () => {
+  assert.equal(r.findPeople([{ ...PEOPLE[0], age: 17 }], base).length, 0);
+});
+test('filters work together', () => {
+  const got = r.findPeople(PEOPLE, { skill: 'Cooking', km: 2, age: '18 to 25', gender: 'Woman' });
+  assert.deepEqual(got.map((p) => p.name), ['Tara']);
+});
+test('age groups cover everyone exactly once', () => {
+  const n = (['18 to 25', '26 to 40', 'Over 40'] as const).map((age) => r.findPeople(PEOPLE, { ...base, age }).length);
+  assert.equal(n[0] + n[1] + n[2], PEOPLE.length);
+});
+test('nearest moves to the next closest and then runs out', () => {
+  const asked: number[] = [];
+  const names: string[] = [];
+  for (let p = r.nextNearest(PEOPLE, 'shop HELPER', asked); p; p = r.nextNearest(PEOPLE, 'shop HELPER', asked)) {
+    asked.push(p.id);
+    names.push(p.name);
+  }
+  assert.deepEqual(names, ['Farhan', 'Tara', 'Joseph']);
+});
+test('every listed skill has someone in the sample data', () => {
+  for (const s of SKILLS) assert.ok(r.nextNearest(PEOPLE, s, []), s);
+});
+test('a new skill can be added, a known one cannot be added twice', () => {
+  assert.equal(r.searchSkills(SKILLS, 'Balloon art', 'DJ').add, 'Balloon art');
+  assert.equal(r.searchSkills(SKILLS, ' tailoring ', 'DJ').add, null);
+  assert.equal(r.searchSkills(SKILLS, '', 'Balloon art').names[0], 'Balloon art');
+});
+test('phone and age checks', () => {
+  assert.deepEqual(['9876543210', '1234567890', '98765'].map(r.validPhone), [true, false, false]);
+  assert.deepEqual(['17', '18', '', '5', '62'].map(r.validAge), [false, true, false, false, true]);
+});
+test('higher pay makes a bigger bubble', () => {
+  assert.ok(r.bubbleSize(1200) > r.bubbleSize(900) && r.bubbleSize(900) > r.bubbleSize(300));
+});
+test('the work clock never passes the booked hours', () => {
+  assert.equal(r.workedMinutes(0, 26_000, 6), 130);
+  assert.equal(r.clockLabel(130), '2 hr 10 min');
+  assert.equal(r.workedMinutes(0, 9_999_999, 6), 360);
+});

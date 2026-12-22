@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Incoming job</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Mukta:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#21061a}a:hover{color:#21061a}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: {{bg}}; color: {{fg}}; font-family: 'Mukta', sans-serif; padding: 24px 24px 24px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 22px; line-height: 1.15">{{top}}</div><sc-if value="{{open}}" hint-placeholder-val="{{ true }}"><div style="flex: none; width: 64px; height: 64px; border-radius: 32px; background: #21061a; color: #ffd02b; display: flex; align-items: center; justify-content: center; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 28px">{{left}}</div></sc-if></div>
+<div><div style="font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 116px; line-height: .9; letter-spacing: -2px">{{big}}</div><h1 style="margin: 10px 0 0; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 34px; line-height: 1.05">{{title}}</h1><div style="margin-top: 6px; font-size: 18px; line-height: 1.4">{{sub}}</div></div>
+<div style="border-radius: 26px; background: #ffffff; color: #21061a; overflow: hidden">
+<svg width="342" height="136" viewBox="0 0 342 136" role="img" aria-label="Route from you to Lakshmi Stores" style="display: block"><rect width="342" height="136" fill="#ffd9e8"></rect><path d="M-10 100L352 60M-10 30L352 0M70 -10L90 146M190 -10L206 146M290 -10L304 146" stroke="#ffffff" stroke-width="16"></path><path d="M50 94L200 77L193 14" fill="none" stroke="#d40f66" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="50" cy="94" r="14" fill="#ffffff"></circle><circle cx="50" cy="94" r="8" fill="#2447d8"></circle><circle cx="193" cy="24" r="17" fill="#21061a"></circle><path d="M184 19h18l2 6h-22zM186 26h14v7h-14z" fill="#ffd02b"></path></svg>
+<div style="padding: 14px 18px 16px; display: flex; justify-content: space-between; gap: 12px"><div><div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 21px; line-height: 1.2">Lakshmi Stores</div><div style="font-size: 16px">12, 5th Main Road</div></div><div style="text-align: right"><div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 21px; line-height: 1.2">5 min</div><div style="font-size: 16px">0.4 km walk</div></div></div>
+</div>
+<sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="position: relative; height: 80px; border-radius: 40px; background: #a5084d; overflow: hidden">
+<div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-left: 60px; color: #ffffff; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 22px">Slide to take it</div>
+<button type="button" aria-label="Take the job" onKeyDown="{{key}}" onPointerDown="{{down}}" onPointerMove="{{move}}" onPointerUp="{{up}}" onPointerCancel="{{up}}" style="position: absolute; left: 6px; top: 6px; width: 68px; height: 68px; border: 0; border-radius: 34px; background: #ffd02b; transform: {{knob}}; touch-action: none; cursor: grab; padding: 0; display: flex; align-items: center; justify-content: center"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#21061a" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6l6 6-6 6M13 6l6 6-6 6"></path></svg></button>
+</div>
+<a href="WorkerHome.dc.html" style="min-height: 44px; align-self: center; display: flex; align-items: center; color: #ffffff; font-size: 17px; font-weight: 600; text-underline-offset: 4px">Not this one</a>
+</div>
+</sc-if>
+<sc-if value="{{taken}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 8px"><a href="WorkerCard.dc.html" style="height: 72px; border-radius: 24px; background: #21061a; color: #ffffff; display: flex; align-items: center; justify-content: center; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 22px; text-decoration: none">Skip to the end of the shift</a><button type="button" onClick="{{reset}}" style="min-height: 44px; border: 0; background: none; color: #21061a; font: 600 17px 'Mukta', sans-serif; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">I can’t make it</button></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { x: 0, drag: false, taken: false }; }
+renderVals() {
+const s = this.state, t = s.taken;
+return {
+open: !t, taken: t, bg: t ? '#ffd02b' : '#d40f66', fg: t ? '#21061a' : '#ffffff', left: '24',
+top: t ? 'It’s yours, Kiran' : 'A shop near you needs help', big: t ? '5 min' : '₹900',
+title: t ? 'Head over now' : 'Pack festival orders', sub: t ? 'Ask for the start code when you get there.' : 'Start now, 6 hours, paid the minute you finish.',
+knob: 'translateX(' + s.x + 'px)',
+down: (e) => { this.sx = e.clientX; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {} this.setState({ drag: true }); },
+move: (e) => { if (this.state.drag) this.setState({ x: Math.max(0, Math.min(262, e.clientX - this.sx)) }); },
+up: () => { if (!this.state.drag) return; this.setState({ drag: false, taken: this.state.x > 190, x: 0 }); },
+key: (e) => { if (e.key === 'Enter') { e.preventDefault(); this.setState({ taken: true }); } },
+reset: () => this.setState({ taken: false, x: 0 })
+};
+}
+}
+</script>
+</body>
+</html>

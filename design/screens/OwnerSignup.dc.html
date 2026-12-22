@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Owner sign up</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Mukta:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#b30b55}a:hover{color:#7a0b41}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #ffffff; color: #21061a; font-family: 'Mukta', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<div style="position: relative; height: 268px; flex: none; background: #ffd02b; overflow: hidden">
+<svg width="390" height="268" viewBox="0 0 390 268" aria-hidden="true" style="position: absolute; inset: 0">
+<circle cx="70" cy="40" r="90" fill="#ffdf6b"></circle>
+<rect x="30" y="196" width="330" height="72" fill="#7a0b41"></rect>
+<path d="M30 206h330M30 222h330M30 238h330M30 254h330" stroke="#5f0631" stroke-width="3"></path>
+<path d="M18 176h354l10 30H8z" fill="#ffffff"></path>
+<path d="M18 176h44l-6 30H8zM106 176h44l-3 30H100zM194 176h45l2 30h-47zM283 176h44l5 30h-47z" fill="#2447d8"></path>
+<path d="M90 60v24M300 60v24" stroke="#21061a" stroke-width="4"></path>
+</svg>
+<a href="Main.dc.html" aria-label="Back" style="position: absolute; left: 16px; top: 16px; width: 44px; height: 44px; border-radius: 22px; background: #ffffff; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#21061a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+<div style="position: absolute; left: 40px; right: 40px; top: 82px; height: 86px; box-sizing: border-box; background: #d40f66; border: 5px solid #ffffff; outline: 3px solid #21061a; border-radius: 10px; padding: 6px 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #ffffff; text-align: center">
+<div style="max-width: 100%; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 27px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{sign}}</div>
+<div style="font-size: 15px; line-height: 1.3">Pays ₹{{rate}} an hour</div>
+</div>
+</div>
+<div style="flex: 1; padding: 22px 24px 24px; display: flex; flex-direction: column; justify-content: space-between">
+<h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 32px; line-height: 1.05">Put up your board</h1>
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 5px">
+<label for="shop" style="font-size: 16px; font-weight: 600">Shop name</label>
+<input id="shop" type="text" maxlength="24" value="{{shop}}" onChange="{{setShop}}" style="height: 54px; box-sizing: border-box; border: 2px solid #21061a; border-radius: 14px; padding: 0 16px; font: 500 18px 'Mukta', sans-serif; color: #21061a; background: #ffffff">
+</div>
+<div style="display: flex; flex-direction: column; gap: 5px">
+<label for="addr" style="font-size: 16px; font-weight: 600">Address</label>
+<input id="addr" type="text" value="{{addr}}" onChange="{{setAddr}}" style="height: 54px; box-sizing: border-box; border: 2px solid #21061a; border-radius: 14px; padding: 0 16px; font: 500 18px 'Mukta', sans-serif; color: #21061a; background: #ffffff">
+<button type="button" onClick="{{locate}}" style="align-self: flex-start; min-height: 44px; border: 0; background: none; padding: 0; display: flex; align-items: center; gap: 8px; font: 600 16px 'Mukta', sans-serif; color: #b30b55; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b30b55" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6"></circle><path d="M12 2v4M12 18v4M2 12h4M18 12h4"></path></svg>{{locLabel}}</button>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<div><div style="font-size: 16px; font-weight: 600">Hourly rate</div><div style="font-size: 15px; color: #6b4a62">Change it any time</div></div>
+<div style="display: flex; align-items: center; gap: 10px">
+<button type="button" aria-label="Lower rate" onClick="{{less}}" style="width: 48px; height: 48px; border-radius: 24px; border: 2px solid #21061a; background: #ffffff; font: 700 26px/1 'Baloo 2', sans-serif; color: #21061a; cursor: pointer">−</button>
+<span style="min-width: 66px; text-align: center; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 28px">₹{{rate}}</span>
+<button type="button" aria-label="Raise rate" onClick="{{more}}" style="width: 48px; height: 48px; border-radius: 24px; border: 0; background: #ffd02b; font: 700 26px/1 'Baloo 2', sans-serif; color: #21061a; cursor: pointer">+</button>
+</div>
+</div>
+</div>
+<a href="OwnerPost.dc.html" style="height: 60px; border-radius: 20px; background: #d40f66; color: #ffffff; display: flex; align-items: center; justify-content: center; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 21px; text-decoration: none">Open my shop</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { shop: 'Lakshmi Stores', addr: '12, 5th Main Road', rate: 150, loc: false }; }
+renderVals() {
+const s = this.state;
+return {
+shop: s.shop, addr: s.addr, rate: s.rate, sign: s.shop.trim() || 'Your shop name',
+locLabel: s.loc ? 'Pinned to where you are now' : 'Use my current location',
+setShop: (e) => this.setState({ shop: e.target.value }),
+setAddr: (e) => this.setState({ addr: e.target.value, loc: false }),
+locate: () => this.setState({ loc: true }),
+less: () => this.setState({ rate: Math.max(80, s.rate - 10) }),
+more: () => this.setState({ rate: Math.min(600, s.rate + 10) })
+};
+}
+}
+</script>
+</body>
+</html>

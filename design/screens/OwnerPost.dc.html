@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Post a job</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Mukta:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#b30b55}a:hover{color:#7a0b41}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #ffffff; color: #21061a; font-family: 'Mukta', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<div style="flex: none; background: #d40f66; color: #ffffff; padding: 22px 24px 20px">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600"><svg width="18" height="18" viewBox="0 0 24 24" fill="#ffd02b" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z"></path></svg>Lakshmi Stores, 5th Main Road</div>
+<h1 style="margin: 10px 0 0; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 36px; line-height: 1">What needs doing?</h1>
+</div>
+<div style="flex: 1; padding: 20px 24px 24px; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 14px">
+<label for="skill" style="position: relative; display: block"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%)">Skill</span>
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#21061a" stroke-width="2.8" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 16px; top: 17px"><circle cx="10.5" cy="10.5" r="6.5"></circle><path d="M15.5 15.500L21 21"></path></svg>
+<input id="skill" type="text" placeholder="Type any skill" value="{{q}}" onChange="{{setQ}}" autocomplete="off" style="width: 100%; height: 56px; box-sizing: border-box; border: 2px solid #21061a; border-radius: 16px; padding: 0 16px 0 48px; font: 500 18px 'Mukta', sans-serif; color: #21061a; background: #ffffff"></label>
+<div role="group" aria-label="Skills" style="height: 200px; overflow: hidden; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px">
+<sc-for list="{{skills}}" as="k" hint-placeholder-count="13">
+<button type="button" aria-pressed="{{k.on}}" onClick="{{k.pick}}" style="height: 44px; border: 0; border-radius: 15px; background: {{k.bg}}; color: {{k.fg}}; font: 600 16px 'Mukta', sans-serif; cursor: pointer; padding: 0 13px">{{k.name}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div role="group" aria-label="Start time" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #f4e6ee; border-radius: 16px; padding: 4px">
+<sc-for list="{{times}}" as="t" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{t.on}}" onClick="{{t.pick}}" style="height: 46px; border: 0; border-radius: 13px; background: {{t.bg}}; color: {{t.fg}}; font: 600 16px 'Mukta', sans-serif; cursor: pointer; padding: 0">{{t.name}}</button>
+</sc-for>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div><div style="font-size: 17px; font-weight: 600">For how long?</div><div style="font-size: 15px; color: #6b4a62">₹150 an hour</div></div>
+<div style="display: flex; align-items: center; gap: 8px">
+<button type="button" aria-label="Fewer hours" onClick="{{less}}" style="width: 48px; height: 48px; border-radius: 24px; border: 2px solid #21061a; background: #ffffff; font: 700 26px/1 'Baloo 2', sans-serif; color: #21061a; cursor: pointer">−</button>
+<span style="min-width: 76px; text-align: center; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 25px">{{hoursLabel}}</span>
+<button type="button" aria-label="More hours" onClick="{{more}}" style="width: 48px; height: 48px; border-radius: 24px; border: 0; background: #ffd02b; font: 700 26px/1 'Baloo 2', sans-serif; color: #21061a; cursor: pointer">+</button>
+</div>
+</div>
+</div>
+<div style="border-top: 2px dashed #d9bccd; padding-top: 14px; display: flex; align-items: baseline; justify-content: space-between"><span style="font-size: 17px; font-weight: 600">You pay after the shift</span><span style="font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 34px; line-height: 1">₹{{total}}</span></div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<a href="OwnerTrack.dc.html" style="min-height: 72px; box-sizing: border-box; padding: 8px 20px; border-radius: 20px; background: #d40f66; color: #ffffff; display: flex; align-items: center; justify-content: space-between; text-decoration: none"><span style="display: flex; flex-direction: column"><span style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 21px; line-height: 1.2">Send the nearest person</span><span style="font-size: 15px; line-height: 1.3">Best for urgent work</span></span><svg width="28" height="28" viewBox="0 0 24 24" fill="#ffd02b" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6z"></path></svg></a>
+<a href="OwnerSwipe.dc.html" style="height: 56px; box-sizing: border-box; border-radius: 20px; border: 2px solid #21061a; color: #21061a; display: flex; align-items: center; justify-content: center; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 20px; text-decoration: none">Swipe and choose myself</a>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { q: '', skill: 'Shop helper', time: 'Right now', hours: 6 }; }
+renderVals() {
+const s = this.state;
+const ALL = ['Shop helper', 'Tailoring', 'Painting', 'Wiring', 'Cooking', 'Mehendi', 'Packing', 'Photos', 'Cleaning', 'Tutoring', 'Gardening', 'DJ', 'Data entry', 'Pet care', 'Plumbing', 'Haircuts', 'Baking', 'Delivery', 'Event setup', 'Billing', 'Moving', 'Video editing'];
+const q = s.q.trim(), low = q.toLowerCase();
+let names = q ? ALL.filter((n) => n.toLowerCase().includes(low)) : ALL.slice(0, 12);
+if (!q && !names.includes(s.skill)) names = [s.skill].concat(names.slice(0, 11));
+if (q && !ALL.some((n) => n.toLowerCase() === low)) names = names.slice(0, 9).concat('Add “' + q.slice(0, 22) + '”');
+return {
+q: s.q, setQ: (e) => this.setState({ q: e.target.value }),
+skills: names.map((n) => { const add = n.startsWith('Add “'), on = n === s.skill; return { name: n, on: on, bg: on ? '#2447d8' : add ? '#ffd02b' : '#f4e6ee', fg: on ? '#ffffff' : '#21061a', pick: () => this.setState({ skill: add ? q.slice(0, 22) : n, q: '' }) }; }),
+times: ['Right now', 'Tonight', 'Tomorrow'].map((n) => { const on = n === s.time; return { name: n, on: on, bg: on ? '#21061a' : 'transparent', fg: on ? '#ffffff' : '#21061a', pick: () => this.setState({ time: n }) }; }),
+hoursLabel: s.hours + (s.hours === 1 ? ' hour' : ' hours'), total: (s.hours * 150).toLocaleString('en-IN'),
+less: () => this.setState({ hours: Math.max(1, s.hours - 1) }),
+more: () => this.setState({ hours: Math.min(12, s.hours + 1) })
+};
+}
+}
+</script>
+</body>
+</html>

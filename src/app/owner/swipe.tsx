@@ -1,0 +1,89 @@
+import { StatusBar } from 'expo-status-bar';
+import { router } from 'expo-router';
+import { useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Icon } from '@/components/icons';
+import { SwipeCard, type SwipeHandle } from '@/components/swipe-card';
+import { Btn, Chip, Heading, Press, RoundBtn, Sheet, Txt, Wrap } from '@/components/ui';
+import { PEOPLE } from '@/data/sample';
+import { ALL_SKILLS, findPeople, MAX_KM, plural, rupees, totalPay } from '@/lib/rules';
+import type { Filters, Person } from '@/lib/types';
+import { useDemo } from '@/state/demo';
+import { C } from '@/theme';
+
+const wide: Filters = { skill: ALL_SKILLS, km: MAX_KM, age: 'Any age', gender: 'Anyone' };
+
+function Group<T extends string | number>({ title, options, value, onPick }: { title: string; options: { label: string; value: T }[]; value: T; onPick: (v: T) => void }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Txt f="semi">{title}</Txt>
+      <Wrap>{options.map((o) => <Chip key={o.label} height={46} label={o.label} on={o.value === value} onPress={() => onPick(o.value)} />)}</Wrap>
+    </View>
+  );
+}
+const same = <T extends string>(names: T[]) => names.map((n) => ({ label: n, value: n }));
+
+export default function Swipe() {
+  const { draft, shop } = useDemo();
+  const insets = useSafeAreaInsets();
+  const nobodyHasIt = findPeople(PEOPLE, { ...wide, skill: draft.skill }).length === 0;
+  const first: Filters = nobodyHasIt ? wide : { ...wide, skill: draft.skill };
+  const [f, setF] = useState<Filters>(first);
+  const [gone, setGone] = useState<number[]>([]);
+  const [open, setOpen] = useState(false);
+  const top = useRef<SwipeHandle>(null);
+
+  const left = findPeople(PEOPLE, f).filter((p) => !gone.includes(p.id));
+  const changed = (Object.keys(first) as (keyof Filters)[]).some((k) => f[k] !== first[k]);
+  const change = (part: Partial<Filters>) => { setF({ ...f, ...part }); setGone([]); };
+  const swiped = (p: Person, dir: 1 | -1) => {
+    setGone((g) => [...g, p.id]);
+    if (dir === 1) router.push(`/owner/ask?person=${p.id}`);
+  };
+  const skills = [...new Set([ALL_SKILLS, ...(nobodyHasIt ? [] : [draft.skill]), 'Wiring', 'Tailoring', 'Painting', 'Cooking', 'Shop helper', 'Mehendi'])];
+
+  return (
+    <View style={{ flex: 1, backgroundColor: C.white, paddingTop: insets.top, paddingBottom: insets.bottom }}>
+      <StatusBar style="dark" />
+      <View style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <RoundBtn label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/owner/post'))}><Icon name="back" /></RoundBtn>
+        <View style={{ flex: 1 }}>
+          <Heading size={23} center>{plural(left.length, 'person', 'people')} nearby</Heading>
+          <Txt size={15} color={C.muted} center>{nobodyHasIt && f.skill === ALL_SKILLS ? `Nobody lists ${draft.skill} yet. Showing everyone.` : `${draft.time}, ${plural(draft.hours, 'hour')}, ${rupees(totalPay(draft.hours, shop.rate))}`}</Txt>
+        </View>
+        <RoundBtn label="Filters" onPress={() => setOpen(true)} bg={changed ? C.yellow : C.palePink}><Icon name="filter" w={2.6} /></RoundBtn>
+      </View>
+
+      <View style={{ flex: 1, marginHorizontal: 16 }}>
+        {left.length === 0 ? (
+          <View style={[StyleSheet.absoluteFill, { borderRadius: 30, backgroundColor: C.palePink, padding: 32, alignItems: 'center', justifyContent: 'center', gap: 14 }]}>
+            <Heading size={30} center>That’s everyone nearby</Heading>
+            <Txt center>Widen your filters, or look at the same people again.</Txt>
+            <Btn label="Start over" height={52} size={18} bg={C.ink} style={{ paddingHorizontal: 24 }} onPress={() => setGone([])} />
+          </View>
+        ) : (
+          left.slice(0, 2).map((p, i) => <SwipeCard key={p.id} ref={i === 0 ? top : undefined} person={p} top={i === 0} onSwiped={swiped} />).reverse()
+        )}
+      </View>
+
+      <View style={{ paddingHorizontal: 16, paddingTop: 16, paddingBottom: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
+        <RoundBtn label="Bring back the last person" size={54} onPress={() => setGone((g) => g.slice(0, -1))} style={{ opacity: gone.length ? 1 : 0.45 }}><Icon name="undo" size={24} w={2.8} /></RoundBtn>
+        <RoundBtn label="Skip" size={74} bg={C.white} onPress={() => top.current?.fly(-1)} style={{ borderWidth: 3, borderColor: C.ink }}><Icon name="cross" size={32} w={3.4} /></RoundBtn>
+        <Press accessibilityLabel="Hire" onPress={() => top.current?.fly(1)} style={{ height: 74, borderRadius: 37, backgroundColor: C.pink, paddingHorizontal: 30, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Icon name="tick" size={28} color={C.white} w={3.4} />
+          <Txt f="heavy" size={24} lh={1.2} color={C.white}>Hire</Txt>
+        </Press>
+      </View>
+
+      <Sheet open={open} onClose={() => setOpen(false)} title="Filters">
+        <Group title="Skill" value={f.skill} onPick={(skill) => change({ skill })} options={same(skills)} />
+        <Group title="How far" value={f.km} onPick={(km) => change({ km })} options={[1, 2, 3].map((n) => ({ label: `${n} km`, value: n }))} />
+        <Group title="Age (everyone is 18 or over)" value={f.age} onPick={(age) => change({ age })} options={same<Filters['age']>(['Any age', '18 to 25', '26 to 40', 'Over 40'])} />
+        <Group title="Gender (sample only)" value={f.gender} onPick={(gender) => change({ gender })} options={[{ label: 'Anyone', value: 'Anyone' }, { label: 'Women', value: 'Woman' }, { label: 'Men', value: 'Man' }]} />
+        <Btn label={left.length ? `Show ${plural(left.length, 'person', 'people')}` : 'Nobody matches'} height={60} onPress={() => setOpen(false)} />
+      </Sheet>
+    </View>
+  );
+}

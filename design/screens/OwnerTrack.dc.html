@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Track and pay</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Mukta:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#b30b55}a:hover{color:#7a0b41}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: #ffd9e8; color: #21061a; font-family: 'Mukta', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<div style="position: relative; flex: 1; overflow: hidden">
+<svg width="390" height="520" viewBox="0 0 390 520" role="img" aria-label="Map with Ravi walking to your shop" style="display: block">
+<rect width="390" height="520" fill="#ffd9e8"></rect>
+<path d="M-10 330C80 300 120 380 210 350s120-90 200-70v250H-10z" fill="#ffc7dc"></path>
+<path d="M250 -10h150v110l-120 20z" fill="#c9d2f2"></path>
+<g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round"><path d="M-10 110L400 60M-10 270L400 200M-10 440L400 370M80 -10L130 530M220 -10L270 530M340 -10L370 530" stroke-width="22"></path><path d="M20 -10L40 530M150 100L170 420M300 80L320 380M-10 190L400 130M-10 355L400 285" stroke-width="9"></path></g>
+<path d="M118 418L107 251L245 227L233 91" fill="none" stroke="#d40f66" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"></path>
+<path d="M233 104c-24-28-30-38-30-52a30 30 0 0 1 60 0c0 14-6 24-30 52z" fill="#21061a"></path>
+<path d="M219 44h28l3 10h-34zM221 56h24v12h-24z" fill="#ffd02b"></path>
+<g transform="{{walker}}"><circle r="38" fill="#ffffff"></circle><circle r="33" fill="#ffd02b"></circle><path d="M-21 25a22 17 0 0 1 42 0 33 33 0 0 1-42 0z" fill="#ffffff"></path><path d="M-13-6h26v9a13 14 0 0 1-26 0z" fill="#a8663c"></path><path d="M-15-5a15 16 0 0 1 30 0zM-15-6H22v4H-15z" fill="#2447d8"></path><circle cx="-5" cy="2" r="1.800" fill="#21061a"></circle><circle cx="5" cy="2" r="1.800" fill="#21061a"></circle><path d="M-5 8q5 5 10 0" stroke="#21061a" stroke-width="2" fill="none"></path></g>
+</svg>
+<a href="OwnerPost.dc.html" aria-label="Back" style="position: absolute; left: 16px; top: 16px; width: 48px; height: 48px; border-radius: 24px; background: #ffffff; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#21061a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+</div>
+<div style="position: relative; flex: none; height: 388px; box-sizing: border-box; background: #ffffff; border-radius: 30px 30px 0 0; padding: 24px 24px 24px; display: flex; flex-direction: column; justify-content: space-between">
+<div><h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 34px; line-height: 1.05">{{title}}</h1><div style="margin-top: 6px; font-size: 17px; line-height: 1.4">{{sub}}</div></div>
+<sc-if value="{{isWay}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #f4e6ee; border-radius: 20px; padding: 14px 16px"><div><div style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 21px; line-height: 1.2">Ravi, wiring and repairs</div><div style="font-size: 16px">31 shifts, ID checked</div></div><button type="button" aria-label="Call Ravi" style="flex: none; width: 52px; height: 52px; border: 0; border-radius: 26px; background: #2447d8; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M6.600 2.500l3 .3 1.400 5-2.300 1.900a14 14 0 0 0 5.600 5.600l1.900-2.300 5 1.400.3 3c0 2-1.500 3.600-3.500 3.600C10 21 3 14 3 6c0-2 1.600-3.500 3.600-3.500z"></path></svg></button></div>
+</sc-if>
+<sc-if value="{{isCode}}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px" aria-label="Start code 4 1 7 2"><div style="height: 82px; border-radius: 18px; background: #ffd02b; display: flex; align-items: center; justify-content: center; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 44px">4</div><div style="height: 82px; border-radius: 18px; background: #ffd02b; display: flex; align-items: center; justify-content: center; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 44px">1</div><div style="height: 82px; border-radius: 18px; background: #ffd02b; display: flex; align-items: center; justify-content: center; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 44px">7</div><div style="height: 82px; border-radius: 18px; background: #ffd02b; display: flex; align-items: center; justify-content: center; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 44px">2</div></div>
+</sc-if>
+<sc-if value="{{isWork}}" hint-placeholder-val="{{ false }}">
+<div><div style="display: flex; justify-content: space-between; font-size: 17px; font-weight: 600"><span>2 hr 10 min done</span><span>6 hours booked</span></div><div style="margin-top: 10px; height: 26px; border-radius: 13px; background: #f4e6ee; overflow: hidden"><div style="width: 36%; height: 26px; border-radius: 13px; background: #2447d8"></div></div></div>
+</sc-if>
+<sc-if value="{{isPay}}" hint-placeholder-val="{{ false }}">
+<div style="border-top: 2px dashed #d9bccd; border-bottom: 2px dashed #d9bccd; padding: 14px 0; display: flex; align-items: baseline; justify-content: space-between"><span style="font-size: 17px">6 hours at ₹150</span><span style="font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 44px; line-height: 1">₹900</span></div>
+</sc-if>
+<sc-if value="{{isDone}}" hint-placeholder-val="{{ false }}">
+<div role="group" aria-label="Rate Ravi" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px"><sc-for list="{{rates}}" as="r" hint-placeholder-count="3"><button type="button" aria-pressed="{{r.on}}" onClick="{{r.pick}}" style="height: 64px; border: 0; border-radius: 18px; background: {{r.bg}}; color: {{r.fg}}; font: 600 17px 'Mukta', sans-serif; cursor: pointer; padding: 0 6px">{{r.name}}</button></sc-for></div>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<button type="button" onClick="{{next}}" style="height: 62px; border: 0; border-radius: 20px; background: #d40f66; color: #ffffff; font: 700 21px 'Baloo 2', sans-serif; cursor: pointer">{{cta}}</button>
+<button type="button" onClick="{{again}}" style="min-height: 44px; border: 0; background: none; color: #21061a; font: 600 16px 'Mukta', sans-serif; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">{{alt}}</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { step: 0, rate: '' }; }
+renderVals() {
+const i = this.state.step;
+const S = [
+['Ravi is 5 min away', 'Walking to Lakshmi Stores.', 'Ravi has arrived', 'Get someone else'],
+['Give Ravi this code', 'He types it in and the clock starts.', 'Start the shift', 'He isn’t here yet'],
+['Ravi is working', 'You both see the same clock.', 'Finish the shift', 'Report a problem'],
+['Good work today', 'The money goes straight to Ravi’s UPI.', 'Pay ₹900', 'Something’s wrong with the hours'],
+['Paid. How was Ravi?', 'One tap is enough.', 'Hire Ravi again tomorrow', 'Back to the start']
+][i];
+return {
+title: S[0], sub: S[1], cta: S[2], alt: S[3],
+isWay: i === 0, isCode: i === 1, isWork: i === 2, isPay: i === 3, isDone: i === 4,
+walker: i === 0 ? 'translate(176 239)' : 'translate(236 132)',
+rates: ['Not great', 'Good', 'Amazing'].map((n) => { const on = n === this.state.rate; return { name: n, on: on, bg: on ? '#2447d8' : '#f4e6ee', fg: on ? '#ffffff' : '#21061a', pick: () => this.setState({ rate: n }) }; }),
+next: () => this.setState({ step: i === 4 ? 0 : i + 1 }),
+again: () => { if (i === 1 || i === 4) this.setState({ step: 0, rate: '' }); }
+};
+}
+}
+</script>
+</body>
+</html>

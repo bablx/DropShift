@@ -1,0 +1,100 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Icon } from '@/components/icons';
+import { Screen } from '@/components/screen';
+import { Btn, Chip, Dashes, Field, Heading, Press, Stepper, Txt, Wrap } from '@/components/ui';
+import { SKILLS } from '@/data/sample';
+import { clamp, plural, rupees, searchSkills, totalPay } from '@/lib/rules';
+import type { StartTime } from '@/lib/types';
+import { isActive, useDemo } from '@/state/demo';
+import { C } from '@/theme';
+
+const TIMES: StartTime[] = ['Right now', 'Tonight', 'Tomorrow'];
+
+export default function PostJob() {
+  const { shop, draft, setDraft, hire } = useDemo();
+  const [typed, setTyped] = useState('');
+  const insets = useSafeAreaInsets();
+  const { names, add } = searchSkills(SKILLS, typed, draft.skill);
+  const active = isActive(hire);
+
+  const pick = (skill: string) => { setDraft({ ...draft, skill }); setTyped(''); };
+  // If something was typed but not tapped, use it, so the wrong skill is never sent.
+  const go = (to: '/owner/ask?mode=nearest' | '/owner/swipe') => {
+    const q = typed.trim();
+    if (q) pick(SKILLS.find((s) => s.toLowerCase() === q.toLowerCase()) ?? q.slice(0, 22));
+    router.push(to);
+  };
+
+  return (
+    <Screen bg={C.white} light edge>
+      <View style={{ backgroundColor: C.pink, paddingTop: insets.top + 14, paddingHorizontal: 24, paddingBottom: 18, gap: 4 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Press accessibilityLabel="Edit my shop" onPress={() => router.push('/owner/signup')} style={{ flex: 1, minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Icon name="pin" size={18} color={C.yellow} />
+            <Txt f="semi" size={16} color={C.white} numberOfLines={1} style={{ flex: 1 }}>{shop.name}, {shop.address.replace(/^\d+\w*,\s*/, '')}</Txt>
+          </Press>
+          <Press onPress={() => router.dismissTo('/')} hitSlop={8} style={{ minHeight: 36, justifyContent: 'center' }}><Txt f="semi" size={15} color={C.white} style={{ textDecorationLine: 'underline' }}>Switch side</Txt></Press>
+        </View>
+        <Heading size={36} color={C.white}>What needs doing?</Heading>
+      </View>
+      <View style={{ flex: 1, padding: 24, paddingTop: 20, paddingBottom: insets.bottom + 24, justifyContent: 'space-between', gap: 16 }}>
+        <View style={{ gap: 14 }}>
+          <Field label="Skill" hideLabel placeholder="Type any skill" value={typed} onChangeText={setTyped} maxLength={22} autoCorrect={false} left={<View style={{ paddingLeft: 14 }}><Icon name="search" w={2.8} /></View>} />
+          <View style={{ minHeight: 200 }}>
+            <Wrap>
+              {names.map((n) => <Chip key={n} label={n} on={n === draft.skill && !typed.trim()} onPress={() => pick(n)} />)}
+              {add && <Chip label={`Add “${add}”`} add onPress={() => pick(add)} />}
+            </Wrap>
+          </View>
+        </View>
+        <View style={{ gap: 16 }}>
+          <View style={{ flexDirection: 'row', gap: 4, backgroundColor: C.palePink, borderRadius: 16, padding: 4 }}>
+            {TIMES.map((t) => {
+              const on = t === draft.time;
+              return (
+                <Press key={t} aria-pressed={on} accessibilityState={{ selected: on }} onPress={() => setDraft({ ...draft, time: t })} style={{ flex: 1, minHeight: 46, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.ink : 'transparent' }}>
+                  <Txt f="semi" size={16} color={on ? C.white : C.ink}>{t}</Txt>
+                </Press>
+              );
+            })}
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ flexShrink: 1 }}>
+              <Txt f="semi">For how long?</Txt>
+              <Txt size={15} color={C.muted}>₹{shop.rate} an hour</Txt>
+            </View>
+            <Stepper name="hours" value={plural(draft.hours, 'hour')} size={25} width={86} less={() => setDraft({ ...draft, hours: clamp(draft.hours - 1, 1, 12) })} more={() => setDraft({ ...draft, hours: clamp(draft.hours + 1, 1, 12) })} />
+          </View>
+        </View>
+        <View style={{ gap: 12 }}>
+          <Dashes />
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Txt f="semi">You pay after the shift</Txt>
+            <Txt f="heavy" size={34} lh={1.15}>{rupees(totalPay(draft.hours, shop.rate))}</Txt>
+          </View>
+        </View>
+        {active ? (
+          <View style={{ gap: 10, backgroundColor: C.palePink, borderRadius: 20, padding: 16 }}>
+            <Txt f="semi">{hire.person.name} is already hired for {hire.skill}. Finish that job first.</Txt>
+            <Btn label={`Go to ${hire.person.name}’s job`} onPress={() => router.push('/owner/track')} />
+          </View>
+        ) : (
+          <View style={{ gap: 10 }}>
+            <Press accessibilityLabel="Send the nearest person. Best for urgent work" onPress={() => go('/owner/ask?mode=nearest')} style={{ minHeight: 72, borderRadius: 20, backgroundColor: C.pink, paddingHorizontal: 20, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <View style={{ flex: 1 }}>
+                <Txt f="bold" size={21} lh={1.2} color={C.white}>Send the nearest person</Txt>
+                <Txt size={15} color={C.white}>Best for urgent work</Txt>
+              </View>
+              <Icon name="bolt" size={28} color={C.yellow} />
+            </Press>
+            <Btn label="Swipe and choose myself" outline height={56} size={20} onPress={() => go('/owner/swipe')} />
+          </View>
+        )}
+      </View>
+    </Screen>
+  );
+}

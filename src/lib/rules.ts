@@ -1,0 +1,70 @@
+// The rules of the app, with no screens in them, so they are easy to test.
+import type { Filters, Person } from './types.ts';
+
+export const ALL_SKILLS = 'All skills';
+export const OFFER_SECONDS = 30;
+export const MIN_AGE = 18;
+export const MAX_KM = 3;
+
+/** 125000 -> "₹1,25,000", the way it is written in India. */
+export function rupees(n: number): string {
+  const s = String(Math.round(n));
+  const last3 = s.slice(-3);
+  const rest = s.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ',');
+  return '₹' + (rest ? rest + ',' + last3 : last3);
+}
+
+export const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+export const walkMinutes = (km: number) => Math.max(1, Math.round(km * 12));
+export const totalPay = (hours: number, rate: number) => hours * rate;
+export const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+export const hasSkill = (p: Person, skill: string) => p.skills.some((s) => same(s, skill));
+
+const ageFits = (age: number, f: Filters['age']) =>
+  f === 'Any age' || (f === '18 to 25' && age <= 25) || (f === '26 to 40' && age > 25 && age <= 40) || (f === 'Over 40' && age > 40);
+
+/** People who fit the filters, closest first. Nobody under 18 is ever shown. */
+export function findPeople(people: Person[], f: Filters): Person[] {
+  return people
+    .filter((p) => p.age >= MIN_AGE && p.km <= f.km)
+    .filter((p) => f.skill === ALL_SKILLS || hasSkill(p, f.skill))
+    .filter((p) => f.gender === 'Anyone' || p.gender === f.gender)
+    .filter((p) => ageFits(p.age, f.age))
+    .sort((a, b) => a.km - b.km);
+}
+
+/** The next closest person with the skill who has not been asked yet. */
+export function nextNearest(people: Person[], skill: string, asked: number[]): Person | undefined {
+  return findPeople(people, { skill, km: MAX_KM, age: 'Any age', gender: 'Anyone' }).find((p) => !asked.includes(p.id));
+}
+
+/** Skills to show while typing, and whether the typed one can be added as new. */
+export function searchSkills(all: string[], typed: string, chosen: string): { names: string[]; add: string | null } {
+  const q = typed.trim();
+  if (!q) {
+    const first = all.slice(0, 12);
+    return { names: first.includes(chosen) ? first : [chosen, ...first.slice(0, 11)], add: null };
+  }
+  const known = all.some((s) => same(s, q));
+  const names = all.filter((s) => s.toLowerCase().includes(q.toLowerCase()));
+  return known ? { names, add: null } : { names: names.slice(0, 9), add: q.slice(0, 22) };
+}
+
+export const validPhone = (digits: string) => /^[6-9]\d{9}$/.test(digits);
+export const validAge = (age: string) => /^\d{2}$/.test(age) && Number(age) >= MIN_AGE;
+
+/** Bigger pay, bigger bubble. */
+export const bubbleSize = (pay: number) => clamp(70 + pay * 0.0485, 76, 140);
+
+/** Sample mode only: one real second counts as five work minutes, so a shift can be tried quickly. */
+export const SAMPLE_MINUTES_PER_SECOND = 5;
+export function workedMinutes(startedAt: number, now: number, hours: number): number {
+  return clamp(Math.floor(((now - startedAt) / 1000) * SAMPLE_MINUTES_PER_SECOND), 0, hours * 60);
+}
+export function clockLabel(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return h ? `${h} hr ${m} min` : `${m} min`;
+}

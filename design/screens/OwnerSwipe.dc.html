@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Swipe to hire</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Mukta:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#b30b55}a:hover{color:#7a0b41}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: #ffffff; color: #21061a; font-family: 'Mukta', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<div style="flex: none; padding: 16px 16px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px">
+<a href="OwnerPost.dc.html" aria-label="Back" style="width: 48px; height: 48px; border-radius: 24px; background: #f4e6ee; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#21061a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></a>
+<div style="text-align: center"><h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 23px; line-height: 1.1">{{countLabel}}</h1><div style="font-size: 15px; line-height: 1.3; color: #6b4a62">Right now, 6 hours, ₹900</div></div>
+<button type="button" aria-label="Filters" onClick="{{openF}}" style="width: 48px; height: 48px; border: 0; border-radius: 24px; background: {{fBg}}; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#21061a" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"></path><circle cx="16" cy="7" r="2.6"></circle><circle cx="8" cy="17" r="2.6"></circle></svg></button>
+</div>
+<div style="position: relative; flex: 1; margin: 0 16px">
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; border-radius: 30px; background: #f4e6ee; padding: 32px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 14px"><div style="font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 30px; line-height: 1.05">That’s everyone nearby</div><div style="font-size: 17px; line-height: 1.4">Widen your filters, or look at the same people again.</div><button type="button" onClick="{{reset}}" style="min-height: 52px; padding: 0 24px; border: 0; border-radius: 18px; background: #21061a; color: #ffffff; font: 700 18px 'Baloo 2', sans-serif; cursor: pointer">Start over</button></div>
+</sc-if>
+<sc-for list="{{cards}}" as="c" hint-placeholder-count="2">
+<div onPointerDown="{{c.down}}" onPointerMove="{{c.move}}" onPointerUp="{{c.up}}" onPointerCancel="{{c.up}}" style="position: absolute; inset: 0; border-radius: 30px; overflow: hidden; background: {{c.bg}}; transform: {{c.tf}}; transition: {{c.tr}}; touch-action: none; user-select: none; cursor: grab">
+<svg width="358" height="420" viewBox="0 0 358 420" aria-hidden="true" style="position: absolute; left: 0; top: 90px; pointer-events: none">
+<circle cx="250" cy="130" r="150" fill="{{c.halo}}"></circle>
+<path d="M20 420c4-92 62-122 118-128h82c56 6 114 36 118 128z" fill="{{c.shirt}}"></path>
+<path d="M232 293c62 8 102 38 106 127h-76c4-52-6-96-30-127z" fill="{{c.shade}}"></path>
+<path d="M146 236h66v54c-8 26-58 26-66 0z" fill="{{c.skin2}}"></path>
+<path d="{{c.hairBack}}" fill="{{c.hair}}"></path>
+<ellipse cx="117" cy="190" rx="13" ry="18" fill="{{c.skin2}}"></ellipse>
+<ellipse cx="241" cy="190" rx="13" ry="18" fill="{{c.skin2}}"></ellipse>
+<path d="M119 150c0-50 26-66 60-66s60 16 60 66v44c0 42-28 66-60 66s-60-24-60-66z" fill="{{c.skin}}"></path>
+<path d="{{c.hairTop}}" fill="{{c.hair}}"></path>
+<path d="M142 164q12-9 24 0M192 164q12-9 24 0" stroke="{{c.hair}}" stroke-width="6" fill="none" stroke-linecap="round"></path>
+<circle cx="154" cy="182" r="6" fill="#21061a"></circle><circle cx="204" cy="182" r="6" fill="#21061a"></circle>
+<path d="M179 184q-9 20 3 23" stroke="{{c.skin2}}" stroke-width="5" fill="none" stroke-linecap="round"></path>
+<path d="M154 222q25 24 50 0z" fill="#ffffff" stroke="#6b1f2c" stroke-width="3" stroke-linejoin="round"></path>
+<path d="{{c.beard}}" fill="{{c.hair}}"></path>
+<path d="{{c.hat}}" fill="{{c.hatC}}"></path>
+<path d="{{c.hat2}}" fill="{{c.hatC2}}"></path>
+<path d="M122 296l28 124h58l28-124-20-4-10 40h-54l-10-40z" fill="{{c.apron}}"></path>
+<path d="M150 366h58v34h-58z" fill="{{c.pocket}}"></path>
+</svg>
+<div style="position: absolute; left: 18px; top: 18px; background: #ffffff; border-radius: 16px; padding: 7px 14px; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 18px; line-height: 1.2; pointer-events: none">{{c.dist}}</div>
+<div style="position: absolute; left: 20px; top: 74px; opacity: {{c.yes}}; transform: rotate(-12deg); background: #ffffff; color: #1a34a8; border: 5px solid #1a34a8; border-radius: 14px; padding: 2px 16px; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 34px; line-height: 1.2; pointer-events: none">Hire</div>
+<div style="position: absolute; right: 20px; top: 74px; opacity: {{c.no}}; transform: rotate(12deg); background: #ffffff; color: #b30b55; border: 5px solid #b30b55; border-radius: 14px; padding: 2px 16px; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 34px; line-height: 1.2; pointer-events: none">Skip</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; background: #21061a; color: #ffffff; padding: 18px 20px 20px; pointer-events: none">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px"><span style="font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 34px; line-height: 1">{{c.name}}, {{c.age}}</span><span style="font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 20px; color: #ffd02b; white-space: nowrap">{{c.shifts}}</span></div>
+<div style="margin-top: 6px; font-size: 17px; line-height: 1.35">{{c.line}}</div>
+<div style="margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap">
+<sc-for list="{{c.tags}}" as="t" hint-placeholder-count="3"><span style="background: #4b2540; border-radius: 12px; padding: 4px 12px; font-size: 16px; font-weight: 600">{{t}}</span></sc-for>
+</div>
+</div>
+</div>
+</sc-for>
+</div>
+<div style="flex: none; padding: 18px 16px 22px; display: flex; align-items: center; justify-content: center; gap: 18px">
+<button type="button" onClick="{{undo}}" aria-label="Bring back the last person" style="width: 54px; height: 54px; border-radius: 27px; border: 0; background: #f4e6ee; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#21061a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h9a6 6 0 0 1 0 12H9"></path></svg></button>
+<button type="button" onClick="{{skip}}" aria-label="Skip" style="width: 74px; height: 74px; border-radius: 37px; border: 3px solid #21061a; background: #ffffff; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#21061a" stroke-width="3.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+<button type="button" onClick="{{hire}}" style="height: 74px; border-radius: 37px; border: 0; background: #d40f66; color: #ffffff; cursor: pointer; padding: 0 30px; display: flex; align-items: center; gap: 10px; font: 800 24px 'Baloo 2', sans-serif"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l5 5L20 7"></path></svg>Hire</button>
+</div>
+<sc-if value="{{filters}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: rgba(33,6,26,.6); display: flex; align-items: flex-end">
+<div role="dialog" aria-label="Filters" style="width: 100%; box-sizing: border-box; background: #ffffff; border-radius: 30px 30px 0 0; padding: 24px 24px 24px; display: flex; flex-direction: column; gap: 20px">
+<h2 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 28px; line-height: 1">Filters</h2>
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+<div style="display: flex; flex-direction: column; gap: 8px"><div style="font-size: 17px; font-weight: 600">{{g.name}}</div><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{g.opts}}" as="o" hint-placeholder-count="3"><button type="button" aria-pressed="{{o.on}}" onClick="{{o.pick}}" style="min-height: 46px; padding: 0 16px; border: 0; border-radius: 15px; background: {{o.bg}}; color: {{o.fg}}; font: 600 16px 'Mukta', sans-serif; cursor: pointer">{{o.label}}</button></sc-for></div></div>
+</sc-for>
+<button type="button" onClick="{{closeF}}" style="height: 60px; border: 0; border-radius: 20px; background: #d40f66; color: #ffffff; font: 700 21px 'Baloo 2', sans-serif; cursor: pointer">{{showLabel}}</button>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{asked}}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: #d40f66; color: #ffffff; padding: 40px 28px 28px; display: flex; flex-direction: column; justify-content: space-between; text-align: center">
+<div style="display: flex; flex-direction: column; gap: 12px; padding-top: 60px"><div style="font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 48px; line-height: 1">{{mTitle}}</div><div style="font-size: 19px; line-height: 1.4">{{mText}}</div></div>
+<svg width="280" height="280" viewBox="0 0 280 280" aria-hidden="true" style="align-self: center"><circle cx="140" cy="140" r="126" fill="none" stroke="#a5084d" stroke-width="16"></circle><circle cx="140" cy="140" r="126" fill="none" stroke="#ffd02b" stroke-width="16" stroke-linecap="round" stroke-dasharray="792" stroke-dashoffset="{{ring}}" transform="rotate(-90 140 140)"></circle><text x="140" y="164" text-anchor="middle" font-family="'Baloo 2', sans-serif" font-weight="800" font-size="{{ringSize}}" fill="#ffffff">{{ringText}}</text></svg>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-if value="{{matched}}" hint-placeholder-val="{{ false }}"><a href="OwnerTrack.dc.html" style="height: 62px; border-radius: 20px; background: #ffffff; color: #21061a; display: flex; align-items: center; justify-content: center; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 21px; text-decoration: none">See them on the map</a></sc-if>
+<button type="button" onClick="{{cancel}}" style="min-height: 52px; border: 0; background: none; color: #ffffff; font: 600 18px 'Mukta', sans-serif; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">{{mBack}}</button>
+</div>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const HT = { short: 'M117 158c-6-58 24-84 64-84 42 0 66 26 60 84-6-22-14-34-24-40-26 8-58 6-76-2-12 8-20 22-24 42z', long: 'M116 164c-4-62 26-92 63-92s67 30 63 92c-8-30-30-46-63-60-26 16-52 30-63 60z' };
+const HB = { none: 'M0 0', long: 'M106 150c0-60 34-84 73-84s73 24 73 84v96c0 22-14 34-28 36h-90c-14-2-28-14-28-36z' };
+const TOQUE = ['M128 112V76c-34-8-28-58 10-52 14-26 68-26 82 0 38-6 44 44 10 52v36z', 'M128 92h102v22H128z'];
+const CAP = ['M116 126c0-46 28-64 63-64s63 18 63 64z', 'M112 120h134c26 0 44 6 50 16H112z'];
+const NONE = ['M0 0', 'M0 0'];
+const P = [
+{ id: 1, name: 'Ravi', age: 24, g: 'Man', km: 0.4, skill: 'Wiring', shifts: '31 shifts', line: 'Fans, switches, lights. I bring my own tools.', tags: ['Wiring', 'Fan repair', 'Drilling'], bg: '#ffd02b', halo: '#ffdf6b', skin: '#a8663c', skin2: '#8a4f2c', hair: '#1c0f14', shirt: '#ffffff', shade: '#dfe4f7', apron: '#2447d8', pocket: '#1a34a8', ht: 'short', hb: 'none', hat: CAP, hatC: '#2447d8', hatC2: '#1a34a8', beard: '' },
+{ id: 2, name: 'Meena', age: 38, g: 'Woman', km: 0.7, skill: 'Tailoring', shifts: '58 shifts', line: 'Blouses, hems and urgent alterations.', tags: ['Tailoring', 'Alterations', 'Fall and pico'], bg: '#ff8a3d', halo: '#ffa65c', skin: '#b87446', skin2: '#965a33', hair: '#26121b', shirt: '#7a0b41', shade: '#5f0631', apron: '#ffd02b', pocket: '#f2b20c', ht: 'long', hb: 'long', hat: NONE, hatC: '#ffffff', hatC2: '#ffffff', beard: '' },
+{ id: 3, name: 'Imran', age: 29, g: 'Man', km: 1.2, skill: 'Painting', shifts: '12 shifts', line: 'Walls, shutters and hand-painted signs.', tags: ['Wall paint', 'Sign boards', 'Putty'], bg: '#6f8bff', halo: '#8fa5ff', skin: '#c98d5e', skin2: '#a87045', hair: '#1c0f14', shirt: '#21061a', shade: '#12030e', apron: '#ffffff', pocket: '#dfe4f7', ht: 'short', hb: 'none', hat: CAP, hatC: '#d40f66', hatC2: '#a5084d', beard: 'M119 200c4 44 28 66 60 66s56-22 60-66c-6 14-14 18-22 14-12-10-64-10-76 0-8 4-16 0-22-14zM152 224q27 26 54 0v12q-27 22-54 0z' },
+{ id: 4, name: 'Tara', age: 21, g: 'Woman', km: 1.8, skill: 'Cooking', shifts: 'First shift', line: 'I make great momos. Give me one try.', tags: ['Momos', 'Noodles', 'Prep'], bg: '#ff9cc4', halo: '#ffb8d5', skin: '#dba678', skin2: '#bd8659', hair: '#3a0a2c', shirt: '#2447d8', shade: '#1a34a8', apron: '#ffffff', pocket: '#ffd9e8', ht: 'long', hb: 'none', hat: TOQUE, hatC: '#ffffff', hatC2: '#ffd9e8', beard: '' },
+{ id: 5, name: 'Joseph', age: 45, g: 'Man', km: 2.6, skill: 'Shop helper', shifts: '94 shifts', line: 'Stock, billing and a queue out the door.', tags: ['Billing', 'Stocking', 'Packing'], bg: '#ffd02b', halo: '#ffdf6b', skin: '#7d4a2b', skin2: '#63381f', hair: '#4a4148', shirt: '#d40f66', shade: '#a5084d', apron: '#ffffff', pocket: '#f4e6ee', ht: 'short', hb: 'none', hat: NONE, hatC: '#fff', hatC2: '#fff', beard: '' },
+{ id: 6, name: 'Asha', age: 27, g: 'Woman', km: 0.6, skill: 'Mehendi', shifts: '19 shifts', line: 'Bridal and quick party designs.', tags: ['Mehendi', 'Rangoli', 'Gift wrap'], bg: '#6f8bff', halo: '#8fa5ff', skin: '#b87446', skin2: '#965a33', hair: '#1c0f14', shirt: '#ffffff', shade: '#dfe4f7', apron: '#21061a', pocket: '#4b2540', ht: 'long', hb: 'long', hat: NONE, hatC: '#fff', hatC2: '#fff', beard: '' }
+];
+class Component extends DCLogic {
+constructor(p) {
+super(p);
+this.state = { gone: [], dx: 0, drag: false, fly: 0, filters: false, asked: null, left: 30, matched: false, f: { skill: 'All skills', km: 3, age: 'Any age', g: 'Anyone' } };
+}
+componentWillUnmount() { clearInterval(this.t); clearTimeout(this.o); }
+list() {
+const s = this.state, f = s.f;
+return P.filter((x) => (f.skill === 'All skills' || x.skill === f.skill) && x.km <= f.km && (f.g === 'Anyone' || x.g === f.g) && (f.age === 'Any age' || (f.age === '18 to 25' && x.age <= 25) || (f.age === '26 to 40' && x.age > 25 && x.age <= 40) || (f.age === 'Over 40' && x.age > 40))).sort((a, b) => a.km - b.km);
+}
+throwCard(dir) {
+const top = this.list().find((x) => !this.state.gone.includes(x.id));
+if (!top || this.state.fly) return;
+this.setState({ fly: dir, drag: false });
+this.o = setTimeout(() => {
+this.setState((s) => ({ gone: s.gone.concat(top.id), fly: 0, dx: 0 }));
+if (dir > 0) this.ask(top);
+}, 240);
+}
+ask(p) {
+clearInterval(this.t);
+this.setState({ asked: p, left: 30, matched: false });
+this.t = setInterval(() => {
+const left = this.state.left - 1;
+if (left <= 26) { clearInterval(this.t); this.setState({ left: left, matched: true }); } else this.setState({ left: left });
+}, 1000);
+}
+renderVals() {
+const s = this.state, all = this.list(), rest = all.filter((x) => !s.gone.includes(x.id));
+const x = s.fly ? s.fly * 520 : s.dx;
+const cards = rest.slice(0, 2).map((c, i) => {
+const top = i === 0;
+return Object.assign({}, c, {
+dist: Math.round(c.km * 12) + ' min walk, ' + c.km + ' km', hairTop: HT[c.ht], hairBack: HB[c.hb], hat: c.hat[0], hat2: c.hat[1], beard: c.beard || 'M0 0',
+tf: top ? 'translateX(' + x + 'px) rotate(' + x / 22 + 'deg)' : 'scale(.95)',
+tr: s.drag || !top ? 'none' : 'transform .24s ease-out',
+yes: top ? Math.max(0, Math.min(1, x / 90)) : 0, no: top ? Math.max(0, Math.min(1, -x / 90)) : 0,
+down: (e) => { if (!top || s.fly) return; this.sx = e.clientX; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {} this.setState({ drag: true }); },
+move: (e) => { if (top && this.state.drag) this.setState({ dx: e.clientX - this.sx }); },
+up: () => { if (!top || !this.state.drag) return; const d = this.state.dx; if (Math.abs(d) > 90) this.throwCard(d > 0 ? 1 : -1); else this.setState({ drag: false, dx: 0 }); }
+});
+}).reverse();
+const opt = (key, vals) => vals.map((v) => { const val = Array.isArray(v) ? v[1] : v, on = s.f[key] === val; return { label: Array.isArray(v) ? v[0] : v, on: on, bg: on ? '#2447d8' : '#f4e6ee', fg: on ? '#ffffff' : '#21061a', pick: () => this.setState({ f: Object.assign({}, s.f, { [key]: val }), gone: [] }) }; });
+const n = rest.length, a = s.asked, dirty = s.f.skill !== 'All skills' || s.f.km !== 3 || s.f.age !== 'Any age' || s.f.g !== 'Anyone';
+return {
+cards: cards, empty: !n, countLabel: n + (n === 1 ? ' person' : ' people') + ' nearby', showLabel: n ? 'Show ' + n + (n === 1 ? ' person' : ' people') : 'Nobody matches',
+fBg: dirty ? '#ffd02b' : '#f4e6ee', filters: s.filters, openF: () => this.setState({ filters: true }), closeF: () => this.setState({ filters: false }),
+groups: [{ name: 'Skill', opts: opt('skill', ['All skills', 'Wiring', 'Tailoring', 'Painting', 'Cooking', 'Shop helper', 'Mehendi']) }, { name: 'How far', opts: opt('km', [['1 km', 1], ['2 km', 2], ['3 km', 3]]) }, { name: 'Age (everyone is 18 or over)', opts: opt('age', ['Any age', '18 to 25', '26 to 40', 'Over 40']) }, { name: 'Gender', opts: opt('g', ['Anyone', ['Women', 'Woman'], ['Men', 'Man']]) }],
+hire: () => this.throwCard(1), skip: () => this.throwCard(-1), undo: () => this.setState({ gone: s.gone.slice(0, -1) }), reset: () => this.setState({ gone: [] }),
+asked: !!a, matched: s.matched,
+mTitle: a ? (s.matched ? a.name + ' said yes!' : 'Asking ' + a.name) : '', mText: a ? (s.matched ? 'On the way, about ' + Math.round(a.km * 12) + ' minutes on foot.' : 'They have 30 seconds to accept.') : '',
+ring: s.matched ? 0 : Math.round(792 * (1 - s.left / 30)), ringText: s.matched ? 'Hired' : String(s.left), ringSize: s.matched ? 62 : 88, mBack: s.matched ? 'Back to the cards' : 'Cancel request',
+cancel: () => { clearInterval(this.t); this.setState({ asked: null, matched: false }); }
+};
+}
+}
+</script>
+</body>
+</html>

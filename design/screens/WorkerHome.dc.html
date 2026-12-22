@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Work nearby</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Mukta:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#ffd02b}a:hover{color:#ffdf6b}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: #2c0a24; color: #ffffff; font-family: 'Mukta', sans-serif; overflow: hidden">
+<svg width="390" height="600" viewBox="0 0 390 600" aria-hidden="true" style="position: absolute; left: 0; top: 0"><rect width="390" height="600" fill="#2c0a24"></rect><path d="M-10 420C90 380 140 470 230 430s110-80 180-60v240H-10z" fill="#3a1130"></path><path d="M260 90h150v130l-130 24z" fill="#1f1746"></path><g fill="none" stroke="#4b2540" stroke-linecap="round"><path d="M-10 190L400 130M-10 350L400 280M-10 520L400 450M70 -10L130 610M220 -10L275 610M345 -10L375 610" stroke-width="20"></path><path d="M20 -10L45 610M150 170L172 500M300 150L322 460M-10 270L400 205M-10 435L400 365" stroke-width="8"></path></g><circle cx="196" cy="330" r="120" fill="none" stroke="{{ringC}}" stroke-width="3" stroke-dasharray="4 10" stroke-linecap="round"></circle><circle cx="196" cy="330" r="17" fill="#ffffff"></circle><circle cx="196" cy="330" r="10" fill="{{meC}}"></circle></svg>
+<div style="position: absolute; left: 16px; right: 16px; top: 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px">
+<button type="button" role="switch" aria-checked="{{live}}" onClick="{{toggle}}" style="height: 56px; border: 0; border-radius: 28px; background: {{swBg}}; color: {{swFg}}; padding: 0 22px 0 8px; display: flex; align-items: center; gap: 12px; font: 700 20px 'Baloo 2', sans-serif; cursor: pointer"><span style="width: 40px; height: 40px; border-radius: 20px; background: {{swDot}}; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 3v9M6.500 7a8 8 0 1 0 11 0"></path></svg></span>{{swText}}</button>
+<a href="WorkerCard.dc.html" style="height: 56px; box-sizing: border-box; border-radius: 28px; background: #ffffff; color: #21061a; padding: 0 20px; display: flex; align-items: center; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 20px; text-decoration: none">₹3,150</a>
+</div>
+<sc-if value="{{live}}" hint-placeholder-val="{{ true }}">
+<sc-for list="{{gigs}}" as="g" hint-placeholder-count="6">
+<button type="button" aria-pressed="{{g.on}}" aria-label="{{g.aria}}" onClick="{{g.pick}}" style="position: absolute; left: {{g.l}}; top: {{g.t}}; width: {{g.s}}; height: {{g.s}}; border-radius: 50%; border: {{g.bd}}; box-sizing: border-box; background: {{g.bg}}; color: {{g.fg}}; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; font-family: 'Mukta', sans-serif"><span style="font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: {{g.fs}}; line-height: 1">₹{{g.pay}}</span><span style="font-size: 14px; font-weight: 600; line-height: 1.2">{{g.tag}}</span></button>
+</sc-for>
+</sc-if>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 306px; box-sizing: border-box; background: {{cardBg}}; color: {{cardFg}}; border-radius: 30px 30px 0 0; padding: 22px 24px 24px; display: flex; flex-direction: column; justify-content: space-between">
+<div><h1 style="margin: 0; font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 32px; line-height: 1.05">{{title}}</h1><div style="margin-top: 6px; font-size: 18px; line-height: 1.35">{{place}}</div></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px"><sc-for list="{{facts}}" as="f" hint-placeholder-count="3"><div><div style="font-family: 'Baloo 2', sans-serif; font-weight: 800; font-size: 25px; line-height: 1.1">{{f.v}}</div><div style="font-size: 15px; font-weight: 500">{{f.k}}</div></div></sc-for></div>
+<sc-if value="{{live}}" hint-placeholder-val="{{ true }}"><a href="WorkerOffer.dc.html" style="height: 62px; border-radius: 20px; background: #21061a; color: #ffffff; display: flex; align-items: center; justify-content: center; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 21px; text-decoration: none">I’m in</a></sc-if>
+<sc-if value="{{off}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{toggle}}" style="height: 62px; border: 0; border-radius: 20px; background: #ffd02b; color: #21061a; font: 700 21px 'Baloo 2', sans-serif; cursor: pointer">Go live</button></sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const G = [
+{ tag: 'Photos', job: 'Birthday photos', at: 'Sunrise Hall', pay: '1,200', hrs: '4 hours', walk: '9 min', start: 'At 6 pm', l: 218, t: 96, s: 128, c: '#ffd02b', f: '#21061a' },
+{ tag: 'Packing', job: 'Pack festival orders', at: 'Lakshmi Stores', pay: '900', hrs: '6 hours', walk: '5 min', start: 'Right now', l: 40, t: 236, s: 112, c: '#d40f66', f: '#ffffff' },
+{ tag: 'Mehendi', job: 'Mehendi for ten', at: 'Family function', pay: '800', hrs: '3 hours', walk: '14 min', start: 'At 4 pm', l: 262, t: 252, s: 106, c: '#ff9cc4', f: '#21061a' },
+{ tag: 'Dog walk', job: 'Walk two dogs', at: 'Green Park flats', pay: '250', hrs: '1 hour', walk: '7 min', start: 'At 5 pm', l: 76, t: 124, s: 82, c: '#ffffff', f: '#21061a' },
+{ tag: 'Painting', job: 'Paint a shop shutter', at: 'City Cycles', pay: '700', hrs: '5 hours', walk: '11 min', start: 'Right now', l: 128, t: 410, s: 102, c: '#6f8bff', f: '#21061a' },
+{ tag: 'Tutor', job: 'Maths help, class 6', at: 'Home visit', pay: '300', hrs: '1 hour', walk: '12 min', start: 'At 7 pm', l: 276, t: 412, s: 84, c: '#ffffff', f: '#21061a' }
+];
+class Component extends DCLogic {
+constructor(p) { super(p); this.state = { live: true, i: 1 }; }
+renderVals() {
+const s = this.state, g = G[s.i], L = s.live;
+return {
+live: L, off: !L, toggle: () => this.setState({ live: !L }),
+swBg: L ? '#d40f66' : '#4b2540', swFg: '#ffffff', swDot: L ? '#a5084d' : '#21061a', swText: L ? 'You’re live' : 'You’re off', ringC: L ? '#ffd02b' : '#4b2540', meC: L ? '#d40f66' : '#8a6a80',
+gigs: G.map((x, i) => ({ on: i === s.i, l: x.l + 'px', t: x.t + 'px', s: x.s + 'px', fs: (x.s > 100 ? 29 : 23) + 'px', pay: x.pay, tag: x.tag, bg: x.c, fg: x.f, bd: i === s.i ? '6px solid #ffffff' : '0px solid #ffffff', aria: x.job + ', ' + x.pay + ' rupees', pick: () => this.setState({ i: i }) })),
+cardBg: L ? (g.c === '#d40f66' ? '#ff9cc4' : g.c) : '#4b2540', cardFg: L ? '#21061a' : '#ffffff',
+title: L ? g.job : 'Taking a break', place: L ? g.at + ', ' + g.walk + ' walk' : 'Nobody can send you work until you go live.',
+facts: L ? [{ v: '₹' + g.pay, k: 'paid today' }, { v: g.hrs, k: 'of work' }, { v: g.start, k: 'start' }] : []
+};
+}
+}
+</script>
+</body>
+</html>
