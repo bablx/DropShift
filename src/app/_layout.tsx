@@ -13,6 +13,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { DemoProvider } from '@/state/demo';
+import { PlaceProvider } from '@/state/place';
 import { MAX_WIDTH } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -28,6 +29,7 @@ export default function Layout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardProvider>
         <DemoProvider>
+          <PlaceProvider>
           <View style={{ flex: 1, backgroundColor: '#e3dee2', alignItems: 'center' }}>
             <View style={{ flex: 1, width: '100%', maxWidth: MAX_WIDTH, overflow: 'hidden' }}>
               <Stack screenOptions={{ headerShown: false }}>
@@ -36,6 +38,7 @@ export default function Layout() {
               </Stack>
             </View>
           </View>
+          </PlaceProvider>
         </DemoProvider>
       </KeyboardProvider>
     </GestureHandlerRootView>

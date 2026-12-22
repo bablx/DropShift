@@ -1,6 +1,6 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 
 import { CodeInput } from '@/components/code-input';
 import { JobCard } from '@/components/job-card';
@@ -9,8 +9,11 @@ import { Screen } from '@/components/screen';
 import { Btn, Heading, LinkBtn, Txt } from '@/components/ui';
 import { WorkClock } from '@/components/work-clock';
 import { SAMPLE_CODE } from '@/data/sample';
+import { directionsUrl } from '@/lib/geo';
+import { useNear } from '@/lib/near';
 import { plural, rupees } from '@/lib/rules';
 import { useDemo, type Shift } from '@/state/demo';
+import { useFollowMe, usePlace } from '@/state/place';
 import { C } from '@/theme';
 
 export default function ShiftScreen() {
@@ -23,16 +26,24 @@ export default function ShiftScreen() {
 function Going({ shift: { gig } }: { shift: Shift }) {
   const { worker, setShiftStage, cancelShift, setNotice } = useDemo();
   const now = gig.start === 'Right now';
+  const turnOn = useFollowMe(true); // only on this screen: it stops the moment you arrive
+  const { status } = usePlace();
+  const { at, walk, here } = useNear(gig);
   const cancel = () => { setNotice('You gave that job back.'); router.dismissTo('/worker/home'); cancelShift(); };
   return (
     <Screen bg={C.yellow}>
       <Txt f="bold" size={22} lh={1.2}>It’s yours, {worker.name}</Txt>
       <View>
-        <Txt f="heavy" size={now ? 112 : 76} lh={1.05} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1} style={{ letterSpacing: -2 }}>{now ? `${gig.walk} min` : gig.start.replace('At ', '')}</Txt>
-        <Heading>{now ? 'Head over now' : 'Be there on time'}</Heading>
+        <Txt f="heavy" size={now ? 112 : 76} lh={1.05} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1} style={{ letterSpacing: -2 }}>{now ? `${walk} min` : gig.start.replace('At ', '')}</Txt>
+        <Heading>{here ? 'You’re here' : now ? 'Head over now' : 'Be there on time'}</Heading>
         <Txt size={18} style={{ marginTop: 4 }}>Ask for the start code when you get there.</Txt>
       </View>
-      <JobCard gig={gig} />
+      <View style={{ gap: 4 }}>
+        <JobCard gig={gig} />
+        {at
+          ? <LinkBtn label="Open walking directions" size={17} onPress={() => Linking.openURL(directionsUrl(at, Platform.OS)).catch(() => {})} />
+          : status === 'finding' ? <Txt size={16} center style={{ marginTop: 10 }}>Finding where you are…</Txt> : <LinkBtn label="Turn on location" size={17} onPress={turnOn} />}
+      </View>
       <View style={{ gap: 6 }}>
         <Btn label="I’ve arrived" height={72} size={22} bg={C.ink} onPress={() => setShiftStage('code')} style={{ borderRadius: 24 }} />
         <LinkBtn label="I can’t make it" size={17} onPress={cancel} />

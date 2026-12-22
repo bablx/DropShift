@@ -1,17 +1,21 @@
 import { StatusBar } from 'expo-status-bar';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icons';
 import { DarkMap } from '@/components/maps';
+import { HAS_MAP, RealMap } from '@/components/real-map';
 import { Btn, Heading, Press, Txt } from '@/components/ui';
 import { GIGS } from '@/data/sample';
+import { metresBetween, metresFrom, regionAt } from '@/lib/geo';
 import { useAppWidth } from '@/lib/hooks';
+import { gigPlace, METRES_PER_STEP, useNear } from '@/lib/near';
 import { bubbleSize, plural, rupees } from '@/lib/rules';
 import { useDemo } from '@/state/demo';
+import { useFollowMe, usePlace } from '@/state/place';
 import { C } from '@/theme';
 
 const JOB_ARRIVES_AFTER = 9000; // a pretend job request comes in while you look around
@@ -24,6 +28,14 @@ export default function WorkerHome() {
   const insets = useSafeAreaInsets();
   const busy = !!shift && shift.stage !== 'paid';
   const gig = GIGS.find((g) => g.id === picked) ?? GIGS[0];
+
+  const turnOn = useFollowMe(live && !busy); // off means off: nothing follows you on a break
+  const { me, base, setBase, status } = usePlace();
+  const near = useNear(gig);
+  const wandered = !!me && !!base && !busy && metresBetween(me, base) > 400;
+  useEffect(() => {
+    if (wandered) setBase(me); // far from where we started: place the sample jobs around you again
+  }, [wandered, me, setBase]);
 
   useFocusEffect(
     useCallback(() => {
@@ -50,6 +62,15 @@ export default function WorkerHome() {
   const k = Math.min(1, kx, Math.max(0.68, ky));
   const at = (x: number, y: number, size: number) => ({ position: 'absolute' as const, left: x * kx - size / 2, top: topBar + (y - 92) * ky - size / 2, width: size, height: size });
   const ring = 250 * k;
+  // With a real location the bubbles sit on their true spots, and the map is zoomed to match.
+  const real = HAS_MAP && live && !!me && !!base;
+  const q = Math.min(kx, ky);
+  const you = { x: 196 * kx, y: topBar + 238 * ky };
+  const spot = (g: (typeof GIGS)[number], size: number) => {
+    if (!real) return at(g.x, g.y, size);
+    const m = metresFrom(me, gigPlace(g, base));
+    return { position: 'absolute' as const, left: you.x + (m.east / METRES_PER_STEP) * q - size / 2, top: you.y - (m.north / METRES_PER_STEP) * q - size / 2, width: size, height: size };
+  };
 
   const panelBg = busy ? C.yellow : !live ? C.chip : gig.bg === C.pink ? C.softPink : gig.bg;
   const fg = live || busy ? C.ink : C.white;
@@ -60,7 +81,9 @@ export default function WorkerHome() {
       <View onLayout={(e) => setBox(e.nativeEvent.layout.height)} style={{ flex: 1, minHeight: 0 }}>
         {box > 0 && (
           <>
-            <View style={{ position: 'absolute', left: 0, top: 0 }}><DarkMap width={width} height={box + 40} /></View>
+            <View style={{ position: 'absolute', left: 0, top: 0, width, height: box }}>
+              {real ? <RealMap dark label="Map of jobs around you" bottom={34} region={regionAt(me, you.x, you.y, width, box, METRES_PER_STEP / q)} /> : <DarkMap width={width} height={box + 40} />}
+            </View>
             <View style={at(196, 330, ring)}>
               <Svg width={ring} height={ring} viewBox="0 0 250 250">
                 <Circle cx={125} cy={125} r={120} fill="none" stroke={live ? C.yellow : C.chip} strokeWidth={3} strokeDasharray={[4, 10]} strokeLinecap="round" />
@@ -72,7 +95,7 @@ export default function WorkerHome() {
               const size = bubbleSize(g.pay) * k;
               const on = g.id === picked;
               return (
-                <Press key={g.id} aria-pressed={on} accessibilityState={{ selected: on }} accessibilityLabel={`${g.job}, ${g.pay} rupees`} onPress={() => setPicked(g.id)} style={[at(g.x, g.y, size), { borderRadius: size / 2, backgroundColor: g.bg, borderWidth: on ? 6 : 0, borderColor: g.bg === C.white ? C.pink : C.white, alignItems: 'center', justifyContent: 'center' }]}>
+                <Press key={g.id} aria-pressed={on} accessibilityState={{ selected: on }} accessibilityLabel={`${g.job}, ${g.pay} rupees`} onPress={() => setPicked(g.id)} style={[spot(g, size), { borderRadius: size / 2, backgroundColor: g.bg, borderWidth: on ? 6 : 0, borderColor: g.bg === C.white ? C.pink : C.white, alignItems: 'center', justifyContent: 'center' }]}>
                   <Txt f="heavy" size={(g.pay >= 500 ? 27 : 22) * k} lh={1.1} color={g.fg} maxFontSizeMultiplier={1}>{rupees(g.pay)}</Txt>
                   <Txt f="semi" size={Math.max(12, 14 * k)} lh={1.2} color={g.fg} maxFontSizeMultiplier={1}>{g.tag}</Txt>
                 </Press>
@@ -89,6 +112,9 @@ export default function WorkerHome() {
             <Txt f="heavy" size={20}>{rupees(earned)}</Txt>
           </Press>
         </View>
+        {!notice && live && !busy && (status === 'denied' || status === 'off') && (
+          <Press onPress={turnOn} style={{ position: 'absolute', left: 16, right: 16, top: insets.top + 80, minHeight: 44, backgroundColor: C.white, borderRadius: 14, padding: 12 }}><Txt f="semi" size={16} center>Location is off. Tap to turn it on.</Txt></Press>
+        )}
         {!!notice && (
           <View style={{ position: 'absolute', left: 16, right: 16, top: insets.top + 80, backgroundColor: C.white, borderRadius: 14, padding: 12 }}><Txt accessibilityRole="alert" f="semi" size={16} center>{notice}</Txt></View>
         )}
@@ -97,7 +123,7 @@ export default function WorkerHome() {
       <View style={{ minHeight: 290 + insets.bottom, marginTop: -30, backgroundColor: panelBg, borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingHorizontal: 24, paddingTop: 22, paddingBottom: insets.bottom + 24, justifyContent: 'space-between', gap: 14 }}>
         <View style={{ gap: 2 }}>
           <Heading size={32} color={fg}>{busy ? 'You have a job on' : live ? gig.job : 'Taking a break'}</Heading>
-          <Txt size={18} color={fg}>{busy ? `${shift.gig.job}, ${shift.gig.shop}` : live ? `${gig.shop}, ${gig.walk} min walk` : 'Nobody can send you work until you go live.'}</Txt>
+          <Txt size={18} color={fg}>{busy ? `${shift.gig.job}, ${shift.gig.shop}` : live ? `${gig.shop}, ${near.walk} min walk` : 'Nobody can send you work until you go live.'}</Txt>
         </View>
         {live && !busy && (
           <View style={{ flexDirection: 'row', gap: 10 }}>

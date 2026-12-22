@@ -10,12 +10,18 @@ import { C, F, MAX_WIDTH } from '@/theme';
 
 type TxtProps = TextProps & { f?: keyof typeof F; size?: number; color?: string; lh?: number; center?: boolean };
 
+// Both fonts are 1.6 to 1.67 times taller than their size. Phones slice the tops off letters when a line is
+// shorter than that, so we add the missing space inside the text and take it back outside. Nothing moves.
+const TALL = 1.67;
+
 export function Txt({ f = 'body', size = 17, color = C.ink, lh = 1.35, center, style, ...rest }: TxtProps) {
+  const room = Math.ceil(size * Math.max(0, TALL - lh));
+  const { marginTop = 0, ...own } = StyleSheet.flatten(style) ?? {};
   return (
     <Text
       maxFontSizeMultiplier={1.3}
       {...rest}
-      style={[{ fontFamily: F[f], fontSize: size, color, lineHeight: Math.round(size * lh), includeFontPadding: false, textAlign: center ? 'center' : undefined }, style]}
+      style={[{ fontFamily: F[f], fontSize: size, color, lineHeight: Math.round(size * lh), includeFontPadding: false, textAlign: center ? 'center' : undefined, paddingTop: room, marginTop: (Number(marginTop) || 0) - room }, own]}
     />
   );
 }

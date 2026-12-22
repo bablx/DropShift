@@ -4,15 +4,19 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icons';
-import { PinkMap } from '@/components/maps';
+import { PinkMap, ShopDot } from '@/components/maps';
+import { MapFace } from '@/components/people';
+import { HAS_MAP, RealMap } from '@/components/real-map';
 import { ReportSheet } from '@/components/report-sheet';
 import { Screen } from '@/components/screen';
 import { Btn, Dashes, Heading, LinkBtn, Press, RoundBtn, Sheet, Txt } from '@/components/ui';
 import { WorkClock } from '@/components/work-clock';
 import { SAMPLE_CODE, SAMPLE_PHONE } from '@/data/sample';
+import { between, offset, regionFor } from '@/lib/geo';
 import { useAppWidth, useNow } from '@/lib/hooks';
 import { plural, rupees, walkMinutes } from '@/lib/rules';
 import { hireTotal, useDemo, type Hire } from '@/state/demo';
+import { useFollowMe, usePlace } from '@/state/place';
 import { C } from '@/theme';
 
 const SECONDS_PER_MINUTE = 6; // the pretend walk is ten times faster than real life
@@ -40,6 +44,11 @@ function TrackHire({ hire }: { hire: Hire }) {
   // The worker's place on the map is only shown on the way. After that the pin just sits at the shop.
   const progress = stage === 'coming' ? (later ? 0 : Math.min(0.92, 0.3 + 0.62 * (gone / walk))) : 1;
 
+  // Your shop is where this phone is. The worker is still pretend, so they walk in from a made-up spot nearby.
+  useFollowMe(stage === 'coming');
+  const { base: door } = usePlace();
+  const from = door && offset(door, p.km * -450, p.km * -890);
+
   // Pretend worker confirms the money a few seconds after the owner pays.
   useEffect(() => {
     if (stage !== 'confirming') return;
@@ -63,7 +72,10 @@ function TrackHire({ hire }: { hire: Hire }) {
   return (
     <Screen bg={C.mapPink} edge>
       <View style={{ flex: 1, minHeight: 220, overflow: 'hidden' }}>
-        <View style={{ position: 'absolute', left: 0, top: 0, marginTop: insets.top }}><PinkMap width={width} look={p.look} name={name} progress={progress} /></View>
+        {HAS_MAP && door && from ? (
+          <RealMap label={`Map showing ${name} and your shop`} bottom={34} region={regionFor(from, door)} line={stage === 'coming' ? [between(from, door, progress), door] : undefined}
+            pins={[{ id: 'shop', at: door, art: <ShopDot size={48} /> }, ...(stage === 'coming' ? [{ id: 'worker', at: between(from, door, progress), art: <MapFace look={p.look} size={64} /> }] : [])]} />
+        ) : <View style={{ position: 'absolute', left: 0, top: 0, marginTop: insets.top }}><PinkMap width={width} look={p.look} name={name} progress={progress} /></View>}
         <RoundBtn label="Back" bg={C.white} onPress={home} style={{ position: 'absolute', left: 16, top: insets.top + 16 }}><Icon name="back" /></RoundBtn>
       </View>
       <View style={{ minHeight: 388 + insets.bottom, backgroundColor: C.white, borderTopLeftRadius: 30, borderTopRightRadius: 30, padding: 24, paddingBottom: insets.bottom + 20, justifyContent: 'space-between', gap: 18 }}>

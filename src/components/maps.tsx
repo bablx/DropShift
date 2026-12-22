@@ -1,4 +1,4 @@
-// Drawn maps from the designs. Step 4 swaps these for a real map.
+// Drawn maps from the designs. Used in the browser, and on phones when location is off.
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import Animated, { Easing, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -68,4 +68,19 @@ export const RouteMap = ({ shop }: { shop: string }) => (
       <Path d="M184 19h18l2 6h-22zM186 26h14v7h-14z" fill={C.yellow} />
     </Svg>
   </View>
+);
+
+/** Blue dot for "you are here". */
+export const MeDot = ({ color = C.blue }: { color?: string }) => (
+  <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: 16, height: 16, borderRadius: 8, backgroundColor: color }} />
+  </View>
+);
+
+/** Dark round shop marker. */
+export const ShopDot = ({ size = 38 }: { size?: number }) => (
+  <Svg width={size} height={size} viewBox="0 0 34 34">
+    <Circle cx={17} cy={17} r={17} fill={C.ink} />
+    <Path d="M8 12h18l2 6H6zM10 19h14v7H10z" fill={C.yellow} />
+  </Svg>
 );

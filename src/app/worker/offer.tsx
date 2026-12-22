@@ -10,11 +10,13 @@ import { GIGS } from '@/data/sample';
 import { useCountdown } from '@/lib/hooks';
 import { OFFER_SECONDS, plural, rupees } from '@/lib/rules';
 import { useDemo } from '@/state/demo';
+import { useFollowMe } from '@/state/place';
 import { C } from '@/theme';
 
 export default function Offer() {
   const { gig: id } = useLocalSearchParams<{ gig?: string }>();
   const { startShift, setNotice } = useDemo();
+  useFollowMe(true);
   const gig = GIGS.find((g) => g.id === id);
   const left = useCountdown(OFFER_SECONDS, id);
   const answered = useRef(false); // one answer only: a late slide cannot take an expired job
