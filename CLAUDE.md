@@ -1,4 +1,4 @@
-# Odd jobs app (working name: ekdin)
+# Odd jobs app (name: DropShift)
 
 A mobile app for India where anyone with a small skill gets hired nearby for a few hours or a day. Think Uber or Rapido matching, dating-app swiping, and Blinkit speed. It covers every small skill, not one trade. No degrees needed.
 

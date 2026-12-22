@@ -1,4 +1,4 @@
-# ekdin (placeholder name): odd jobs app
+# DropShift: odd jobs app
 
 Step 1 of 6: a clickable app with sample data. No accounts, no internet services, no real money.
 

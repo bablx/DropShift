@@ -79,6 +79,6 @@ Names, shops, prices, shift counts and streaks in the designs are made up. Use t
 2. **Who can hire:** only businesses, or homes too? The worker map shows some home jobs (dog walking, tutoring).
 3. **Gender filter:** requested by the owner and shown in the design. India's Code on Wages, 2019 bars gender discrimination in recruitment, so this needs legal advice before launch. An alternative is letting workers choose who they work for. Keep it to demo mode until decided. Get the age filter checked too.
 4. **ID checks:** the design says "ID checked". Don't show that until a real check exists.
-5. **Name:** "ekdin" is a placeholder. Check that it is available.
+5. **Name:** the project owner chose "DropShift". Check that it is available before launch.
 6. **Launch area:** which city or neighbourhood first?
 7. **Languages:** English only, or Hindi and others at launch?

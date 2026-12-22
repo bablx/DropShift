@@ -1,5 +1,5 @@
 // One place for every colour and font in the app.
-export const APP_NAME = 'ekdin'; // placeholder name: change it here
+export const APP_NAME = 'DropShift'; // the name shown in the app
 
 export const C = {
   pink: '#d40f66',

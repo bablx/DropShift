@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "ekdin",
-    "slug": "ekdin",
+    "name": "DropShift",
+    "slug": "dropshift",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -30,11 +30,11 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "ekdin uses your location to show work near you and guide you to the shop."
+          "locationWhenInUsePermission": "DropShift uses your location to show work near you and guide you to the shop."
         }
       ]
     ],
-    "scheme": "ekdin",
+    "scheme": "dropshift",
     "experiments": {
       "typedRoutes": true
     }
