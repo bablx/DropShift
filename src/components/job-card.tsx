@@ -14,7 +14,7 @@ export function JobCard({ gig }: { gig: Gig }) {
   return (
     <View style={{ borderRadius: 26, backgroundColor: C.white, overflow: 'hidden' }}>
       {HAS_MAP && me ? (
-        <View style={{ width: '100%', aspectRatio: 342 / 160, backgroundColor: C.mapPink }}>
+        <View style={{ width: '100%', aspectRatio: 342 / 190, backgroundColor: C.mapPink }}>
           <RealMap label={`Map from you to ${gig.shop}`} region={regionFor(me, at)} line={[me, at]} pins={[{ id: 'me', at: me, art: <MeDot /> }, { id: 'shop', at, art: <ShopDot /> }]} />
         </View>
       ) : <RouteMap shop={gig.shop} />}

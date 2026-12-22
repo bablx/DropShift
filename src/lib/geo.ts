@@ -51,3 +51,19 @@ export const directionsUrl = (to: Place, os: string) => {
   const at = `${to.latitude.toFixed(6)},${to.longitude.toFixed(6)}`;
   return os === 'ios' ? `https://maps.apple.com/?daddr=${at}&dirflg=w` : `https://www.google.com/maps/dir/?api=1&destination=${at}&travelmode=walking`;
 };
+
+/** The same middle, showing more (2) or less (0.5) of the map. Stops at street level and at city level. */
+export function zoomed(r: Region, by: number): Region {
+  const latitudeDelta = Math.min(1, Math.max(0.0008, r.latitudeDelta * by));
+  const k = latitudeDelta / r.latitudeDelta;
+  return { ...r, latitudeDelta, longitudeDelta: r.longitudeDelta * k };
+}
+
+/** True when two views of the map look the same to a person. */
+export const sameView = (a: Region, b: Region) =>
+  Math.abs(a.latitude - b.latitude) < a.latitudeDelta * 0.02 &&
+  Math.abs(a.longitude - b.longitude) < a.longitudeDelta * 0.02 &&
+  Math.abs(a.latitudeDelta / b.latitudeDelta - 1) < 0.03;
+
+/** How big to draw things on the map: 1 at the start, smaller when zoomed out. Moves in small steps so the map stays smooth. */
+export const drawScale = (start: Region, now: Region) => Math.min(1.3, Math.max(0.4, Math.round((start.latitudeDelta / now.latitudeDelta) * 10) / 10));

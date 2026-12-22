@@ -1,8 +1,9 @@
 import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Keyboard, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CodeInput } from '@/components/code-input';
 import { Icon } from '@/components/icons';
 import { PinkMap, ShopDot } from '@/components/maps';
 import { MapFace } from '@/components/people';
@@ -30,6 +31,8 @@ function TrackHire({ hire }: { hire: Hire }) {
   const { shop, setHireStage } = useDemo();
   const [sheet, setSheet] = useState<'' | 'call' | 'upi' | 'report' | 'hours'>('');
   const [rating, setRating] = useState('');
+  const [code, setCode] = useState('');
+  const [wrong, setWrong] = useState(false);
   const width = useAppWidth();
   const insets = useSafeAreaInsets();
   const { person: p, stage } = hire;
@@ -56,12 +59,17 @@ function TrackHire({ hire }: { hire: Hire }) {
     return () => clearTimeout(t);
   }, [stage, setHireStage]);
 
+  const start = () => {
+    if (code === SAMPLE_CODE) setHireStage('working');
+    else setWrong(true);
+    setCode('');
+  };
   const home = () => router.dismissTo('/owner/post');
   const view = {
     coming: later
       ? { title: `${name} is booked`, sub: `${hire.time}, ${plural(hire.hours, 'hour')} at ${shop.name}.`, cta: `${name} has arrived`, next: () => setHireStage('code'), alt: 'Get someone else', other: () => { setHireStage('done'); home(); } }
       : { title: away ? `${name} is ${away} min away` : `${name} is almost there`, sub: `Walking to ${shop.name}.`, cta: `${name} has arrived`, next: () => setHireStage('code'), alt: 'Get someone else', other: () => { setHireStage('done'); home(); } },
-    code: { title: `Give ${name} this code`, sub: 'They type it in and the clock starts.', cta: 'Start the shift', next: () => setHireStage('working'), alt: `${name} isn’t here yet`, other: () => setHireStage('coming') },
+    code: { title: `Type ${name}’s code`, sub: `Ask ${name} for the 4 numbers. Only you can start the shift.`, cta: 'Start the shift', next: start, alt: `${name} isn’t here yet`, other: () => setHireStage('coming') },
     working: { title: `${name} is working`, sub: 'You both see the same clock.', cta: 'Finish the shift', next: () => setHireStage('pay'), alt: 'Report a problem', other: () => setSheet('report') },
     pay: { title: 'Good work today', sub: `The money goes straight to ${name}’s UPI.`, cta: `Pay ${total}`, next: () => setSheet('upi'), alt: 'Something’s wrong with the hours', other: () => setSheet('hours') },
     confirming: { title: `Checking with ${name}`, sub: `We say “paid” only after ${name} gets the money.`, cta: `Waiting for ${name}…`, next: () => {}, alt: 'Report a problem', other: () => setSheet('report') },
@@ -94,10 +102,11 @@ function TrackHire({ hire }: { hire: Hire }) {
           </View>
         )}
         {stage === 'code' && (
-          <View accessible accessibilityLabel={`Start code ${SAMPLE_CODE.split('').join(' ')}`} style={{ flexDirection: 'row', gap: 12 }}>
-            {SAMPLE_CODE.split('').map((d, i) => (
-              <View key={i} style={{ flex: 1, height: 82, borderRadius: 18, backgroundColor: C.yellow, alignItems: 'center', justifyContent: 'center' }}><Txt f="heavy" size={44} lh={1.2}>{d}</Txt></View>
-            ))}
+          <View style={{ gap: 12 }}>
+            <CodeInput label="Start code" length={4} value={code} onChange={(v) => { setCode(v); setWrong(false); if (v.length === 4) Keyboard.dismiss(); }} />
+            {wrong
+              ? <Txt accessibilityRole="alert" f="semi" color={C.pinkText}>That code doesn’t match. Check {name}’s phone and try again.</Txt>
+              : <Txt size={16}>Sample app: the code is {SAMPLE_CODE}.</Txt>}
           </View>
         )}
         {stage === 'working' && <WorkClock startedAt={hire.startedAt} hours={hire.hours} />}
@@ -121,7 +130,7 @@ function TrackHire({ hire }: { hire: Hire }) {
         )}
 
         <View style={{ gap: 4 }}>
-          <Btn label={v.cta} onPress={v.next} disabled={stage === 'confirming'} />
+          <Btn label={v.cta} onPress={v.next} disabled={stage === 'confirming' || (stage === 'code' && code.length < 4)} />
           <LinkBtn label={v.alt} onPress={v.other} />
         </View>
       </View>

@@ -14,7 +14,7 @@ To see it on the computer, press `w` in the same window.
 ## Sample details
 
 - Login code: `123456`. Any 10-digit mobile number that starts with 6 to 9 works.
-- Start code: `4172`
+- Start code: `4172`. The worker shows it, the owner types it in. Only the owner can start a shift.
 - The work clock and the walk on the map run fast so you can try everything quickly.
 
 ## Where things are

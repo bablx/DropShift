@@ -47,7 +47,7 @@ Both sign in with a phone number and a one-time code. The design has no phone sc
 
 Either side can cancel before `working`. Record who cancelled and when.
 
-- **Start code:** the owner sees a 4-digit code and the worker types it in on arrival. This starts the clock.
+- **Start code:** the worker sees a 4-digit code on arrival and shows it to the owner. The owner types it in and starts the shift. Only the owner can start the clock; the server must refuse a start from the worker. (Changed by the project owner; the pictures still show it the other way round.)
 - **Clock:** both people see the same time, kept on the server.
 
 ## Suggested data

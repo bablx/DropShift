@@ -6,14 +6,15 @@ import Svg, { Circle } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icons';
-import { DarkMap } from '@/components/maps';
+import { DarkMap, MeDot } from '@/components/maps';
 import { HAS_MAP, RealMap } from '@/components/real-map';
 import { Btn, Heading, Press, Txt } from '@/components/ui';
 import { GIGS } from '@/data/sample';
-import { metresBetween, metresFrom, regionAt } from '@/lib/geo';
+import { metresBetween, regionAt } from '@/lib/geo';
 import { useAppWidth } from '@/lib/hooks';
 import { gigPlace, METRES_PER_STEP, useNear } from '@/lib/near';
 import { bubbleSize, plural, rupees } from '@/lib/rules';
+import type { Gig } from '@/lib/types';
 import { useDemo } from '@/state/demo';
 import { useFollowMe, usePlace } from '@/state/place';
 import { C } from '@/theme';
@@ -24,6 +25,7 @@ export default function WorkerHome() {
   const { worker, live, setLive, earned, shift, startShift, offerSeen, setOfferSeen, notice, setNotice } = useDemo();
   const [picked, setPicked] = useState('packing');
   const [box, setBox] = useState(0);
+  const [scale, setScale] = useState(1); // how big to draw the bubbles on the real map
   const width = useAppWidth();
   const insets = useSafeAreaInsets();
   const busy = !!shift && shift.stage !== 'paid';
@@ -62,14 +64,23 @@ export default function WorkerHome() {
   const k = Math.min(1, kx, Math.max(0.68, ky));
   const at = (x: number, y: number, size: number) => ({ position: 'absolute' as const, left: x * kx - size / 2, top: topBar + (y - 92) * ky - size / 2, width: size, height: size });
   const ring = 250 * k;
-  // With a real location the bubbles sit on their true spots, and the map is zoomed to match.
+  // With a real location the bubbles are pinned to the map, so they move with it when you drag or zoom.
   const real = HAS_MAP && live && !!me && !!base;
   const q = Math.min(kx, ky);
   const you = { x: 196 * kx, y: topBar + 238 * ky };
-  const spot = (g: (typeof GIGS)[number], size: number) => {
-    if (!real) return at(g.x, g.y, size);
-    const m = metresFrom(me, gigPlace(g, base));
-    return { position: 'absolute' as const, left: you.x + (m.east / METRES_PER_STEP) * q - size / 2, top: you.y - (m.north / METRES_PER_STEP) * q - size / 2, width: size, height: size };
+  const bubble = (g: Gig, z = 1) => {
+    const size = bubbleSize(g.pay) * k * z;
+    const on = g.id === picked;
+    return {
+      size, on, label: `${g.job}, ${g.pay} rupees`,
+      look: { width: size, height: size, borderRadius: size / 2, backgroundColor: g.bg, borderWidth: on ? Math.max(3, 6 * z) : 0, borderColor: g.bg === C.white ? C.pink : C.white, alignItems: 'center', justifyContent: 'center' } as const,
+      words: (
+        <>
+          <Txt f="heavy" size={Math.max(11, (g.pay >= 500 ? 27 : 22) * k * z)} lh={1.1} color={g.fg} maxFontSizeMultiplier={1}>{rupees(g.pay)}</Txt>
+          {z >= 0.8 && <Txt f="semi" size={Math.max(12, 14 * k)} lh={1.2} color={g.fg} maxFontSizeMultiplier={1}>{g.tag}</Txt>}
+        </>
+      ),
+    };
   };
 
   const panelBg = busy ? C.yellow : !live ? C.chip : gig.bg === C.pink ? C.softPink : gig.bg;
@@ -82,24 +93,31 @@ export default function WorkerHome() {
         {box > 0 && (
           <>
             <View style={{ position: 'absolute', left: 0, top: 0, width, height: box }}>
-              {real ? <RealMap dark label="Map of jobs around you" bottom={34} region={regionAt(me, you.x, you.y, width, box, METRES_PER_STEP / q)} /> : <DarkMap width={width} height={box + 40} />}
+              {real ? (
+                <RealMap
+                  dark label="Map of jobs around you" bottom={34} onScale={setScale}
+                  region={regionAt(me, you.x, you.y, width, box, METRES_PER_STEP / q)}
+                  ring={{ at: me, metres: 120 * METRES_PER_STEP }}
+                  pins={[
+                    { id: 'me', at: me, art: <MeDot color={C.pink} />, label: 'You are here' },
+                    ...(busy ? [] : GIGS.map((g) => {
+                      const b = bubble(g, scale);
+                      return { id: g.id, at: gigPlace(g, base), label: b.label, top: b.on, onPress: () => setPicked(g.id), art: <View style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><View style={b.look}>{b.words}</View></View> };
+                    })),
+                  ]}
+                />
+              ) : <DarkMap width={width} height={box + 40} />}
             </View>
-            <View style={at(196, 330, ring)}>
+            {!real && <View style={at(196, 330, ring)}>
               <Svg width={ring} height={ring} viewBox="0 0 250 250">
                 <Circle cx={125} cy={125} r={120} fill="none" stroke={live ? C.yellow : C.chip} strokeWidth={3} strokeDasharray={[4, 10]} strokeLinecap="round" />
                 <Circle cx={125} cy={125} r={17} fill={C.white} />
                 <Circle cx={125} cy={125} r={10} fill={live ? C.pink : '#8a6a80'} />
               </Svg>
-            </View>
-            {live && !busy && GIGS.map((g) => {
-              const size = bubbleSize(g.pay) * k;
-              const on = g.id === picked;
-              return (
-                <Press key={g.id} aria-pressed={on} accessibilityState={{ selected: on }} accessibilityLabel={`${g.job}, ${g.pay} rupees`} onPress={() => setPicked(g.id)} style={[spot(g, size), { borderRadius: size / 2, backgroundColor: g.bg, borderWidth: on ? 6 : 0, borderColor: g.bg === C.white ? C.pink : C.white, alignItems: 'center', justifyContent: 'center' }]}>
-                  <Txt f="heavy" size={(g.pay >= 500 ? 27 : 22) * k} lh={1.1} color={g.fg} maxFontSizeMultiplier={1}>{rupees(g.pay)}</Txt>
-                  <Txt f="semi" size={Math.max(12, 14 * k)} lh={1.2} color={g.fg} maxFontSizeMultiplier={1}>{g.tag}</Txt>
-                </Press>
-              );
+            </View>}
+            {!real && live && !busy && GIGS.map((g) => {
+              const b = bubble(g);
+              return <Press key={g.id} aria-pressed={b.on} accessibilityState={{ selected: b.on }} accessibilityLabel={b.label} onPress={() => setPicked(g.id)} style={[at(g.x, g.y, b.size), b.look]}>{b.words}</Press>;
             })}
           </>
         )}

@@ -1,20 +1,21 @@
 import { Redirect, router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
-import { CodeInput } from '@/components/code-input';
 import { JobCard } from '@/components/job-card';
 import { ReportSheet } from '@/components/report-sheet';
 import { Screen } from '@/components/screen';
 import { Btn, Heading, LinkBtn, Txt } from '@/components/ui';
 import { WorkClock } from '@/components/work-clock';
-import { SAMPLE_CODE } from '@/data/sample';
+import { StartCode } from '@/components/start-code';
 import { directionsUrl } from '@/lib/geo';
 import { useNear } from '@/lib/near';
 import { plural, rupees } from '@/lib/rules';
 import { useDemo, type Shift } from '@/state/demo';
 import { useFollowMe, usePlace } from '@/state/place';
 import { C } from '@/theme';
+
+const OWNER_STARTS_AFTER = 6000; // the pretend owner types your code in
 
 export default function ShiftScreen() {
   const { shift } = useDemo();
@@ -36,7 +37,7 @@ function Going({ shift: { gig } }: { shift: Shift }) {
       <View>
         <Txt f="heavy" size={now ? 112 : 76} lh={1.05} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1} style={{ letterSpacing: -2 }}>{now ? `${walk} min` : gig.start.replace('At ', '')}</Txt>
         <Heading>{here ? 'You’re here' : now ? 'Head over now' : 'Be there on time'}</Heading>
-        <Txt size={18} style={{ marginTop: 4 }}>Ask for the start code when you get there.</Txt>
+        <Txt size={18} style={{ marginTop: 4 }}>Show your start code when you get there.</Txt>
       </View>
       <View style={{ gap: 4 }}>
         <JobCard gig={gig} />
@@ -54,16 +55,20 @@ function Going({ shift: { gig } }: { shift: Shift }) {
 
 function OnTheJob({ shift: { gig, stage, startedAt } }: { shift: Shift }) {
   const { setShiftStage, confirmPaid } = useDemo();
-  const [code, setCode] = useState('');
-  const [wrong, setWrong] = useState(false);
   const [report, setReport] = useState(false);
   const pay = rupees(gig.pay);
 
-  const start = () => (code === SAMPLE_CODE ? setShiftStage('working') : (setWrong(true), setCode('')));
+  // Only the owner can start the shift, so there is no start button here.
+  useEffect(() => {
+    if (stage !== 'code') return;
+    const t = setTimeout(() => setShiftStage('working'), OWNER_STARTS_AFTER);
+    return () => clearTimeout(t);
+  }, [stage, setShiftStage]);
+
   const got = () => { confirmPaid(); router.replace('/worker/card'); };
 
   const text = {
-    code: ['Type the start code', `Ask ${gig.shop} for the 4 numbers. Then the clock starts.`],
+    code: ['Show this code', `${gig.shop} types it in and starts your shift.`],
     working: ['You’re on the clock', `${gig.job} at ${gig.shop}. You both see the same clock.`],
     confirm: [`Did ${pay} arrive?`, 'Check your UPI app or bank message first. Say yes only when you can see the money.'],
   }[stage as 'code' | 'working' | 'confirm'];
@@ -77,9 +82,8 @@ function OnTheJob({ shift: { gig, stage, startedAt } }: { shift: Shift }) {
 
       {stage === 'code' && (
         <View style={{ gap: 14 }}>
-          <CodeInput label="Start code" dark length={4} value={code} onChange={(v) => { setCode(v); setWrong(false); }} />
-          {wrong && <Txt accessibilityRole="alert" f="semi" color={C.softPink}>That code doesn’t match. Ask again and retry.</Txt>}
-          <View style={{ backgroundColor: C.chip, borderRadius: 16, padding: 14 }}><Txt size={16} color={C.white}>Sample app: the code is {SAMPLE_CODE}.</Txt></View>
+          <StartCode />
+          <View style={{ backgroundColor: C.chip, borderRadius: 16, padding: 14 }}><Txt size={16} color={C.white}>Sample app: a pretend owner starts it in a few seconds.</Txt></View>
         </View>
       )}
       {stage === 'working' && (
@@ -97,12 +101,12 @@ function OnTheJob({ shift: { gig, stage, startedAt } }: { shift: Shift }) {
       )}
 
       <View style={{ gap: 6 }}>
-        {stage === 'code' && <Btn label="Start the clock" bg={C.yellow} fg={C.ink} disabled={code.length < 4} onPress={start} />}
+        {stage === 'code' && <Btn label="Waiting for the owner…" bg={C.yellow} fg={C.ink} disabled onPress={() => {}} />}
         {stage === 'working' && <Btn label="I’m done" bg={C.yellow} fg={C.ink} onPress={() => setShiftStage('confirm')} />}
         {stage === 'confirm' && <Btn label="Yes, I got it" bg={C.yellow} fg={C.ink} onPress={got} />}
         <LinkBtn label={stage === 'confirm' ? 'No, not yet' : 'Report a problem'} color={C.white} onPress={() => setReport(true)} />
       </View>
-      <ReportSheet open={report} onClose={() => setReport(false)} title={stage === 'confirm' ? 'What happened with the money?' : 'What’s wrong?'} reasons={stage === 'confirm' ? ['Nothing arrived', 'Wrong amount', 'They want to pay later', 'Something else'] : ['Different work', 'No start code', 'Feel unsafe', 'Something else']} />
+      <ReportSheet open={report} onClose={() => setReport(false)} title={stage === 'confirm' ? 'What happened with the money?' : 'What’s wrong?'} reasons={stage === 'confirm' ? ['Nothing arrived', 'Wrong amount', 'They want to pay later', 'Something else'] : ['Different work', 'They won’t start the shift', 'Feel unsafe', 'Something else']} />
     </Screen>
   );
 }
