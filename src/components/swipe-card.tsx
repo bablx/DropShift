@@ -6,7 +6,7 @@ import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useS
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { useAppWidth } from '@/lib/hooks';
-import { plural, walkMinutes } from '@/lib/rules';
+import { plural, tripLabel, WALK_KM } from '@/lib/rules';
 import type { Person } from '@/lib/types';
 import { C } from '@/theme';
 import { Portrait } from './people';
@@ -64,7 +64,7 @@ export function SwipeCard({ person: p, top, onSwiped, ref }: { person: Person; t
     <GestureDetector gesture={pan}>
       <Animated.View
         accessible={top}
-        accessibilityLabel={`${p.name}, ${p.age}. ${walkMinutes(p.km)} minutes walk. ${p.line}`}
+        accessibilityLabel={`${p.name}, ${p.age}. ${tripLabel(p.km)}. ${p.line}`}
         style={[StyleSheet.absoluteFill, { borderRadius: 30, overflow: 'hidden', backgroundColor: p.look.bg }, card]}>
         <View style={{ flex: 1, minHeight: 0, overflow: 'hidden', paddingTop: 70 }}>
           <View style={{ position: 'absolute', right: -42, bottom: 90, width: 300, height: 300, borderRadius: 150, backgroundColor: p.look.halo }} />
@@ -79,7 +79,7 @@ export function SwipeCard({ person: p, top, onSwiped, ref }: { person: Person; t
           <View style={{ marginTop: 6 }}><Wrap>{p.tags.map((t) => <Tag key={t} label={t} bg={C.chip} />)}</Wrap></View>
         </View>
         <View style={{ position: 'absolute', left: 18, top: 18, backgroundColor: C.white, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6 }}>
-          <Txt f="bold" size={18} lh={1.25}>{walkMinutes(p.km)} min walk, {p.km} km</Txt>
+          <Txt f="bold" size={18} lh={1.25}>{tripLabel(p.km)}{p.km > WALK_KM ? '' : `, ${p.km} km`}</Txt>
         </View>
         <Animated.View style={[s.stamp, { left: 20, borderColor: C.blueDark, transform: [{ rotate: '-12deg' }] }, yes]}><Txt f="heavy" size={34} lh={1.2} color={C.blueDark}>Hire</Txt></Animated.View>
         <Animated.View style={[s.stamp, { right: 20, borderColor: C.pinkText, transform: [{ rotate: '12deg' }] }, no]}><Txt f="heavy" size={34} lh={1.2} color={C.pinkText}>Skip</Txt></Animated.View>

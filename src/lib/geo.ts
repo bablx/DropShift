@@ -46,10 +46,10 @@ export function regionAt(p: Place, x: number, y: number, width: number, height: 
   return { ...middle, latitudeDelta: (height * scale) / METRES_PER_DEGREE, longitudeDelta: (width * scale) / lonMetres(p.latitude) };
 }
 
-/** Opens walking directions in the phone's own maps app. */
-export const directionsUrl = (to: Place, os: string) => {
+/** Opens directions in the phone's own maps app: on foot, or its usual way when it is too far to walk. */
+export const directionsUrl = (to: Place, os: string, ride = false) => {
   const at = `${to.latitude.toFixed(6)},${to.longitude.toFixed(6)}`;
-  return os === 'ios' ? `https://maps.apple.com/?daddr=${at}&dirflg=w` : `https://www.google.com/maps/dir/?api=1&destination=${at}&travelmode=walking`;
+  return os === 'ios' ? `https://maps.apple.com/?daddr=${at}${ride ? '' : '&dirflg=w'}` : `https://www.google.com/maps/dir/?api=1&destination=${at}${ride ? '' : '&travelmode=walking'}`;
 };
 
 /** The same middle, showing more (2) or less (0.5) of the map. Stops at street level and at city level. */

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { lastFive, streak, upiLink, validUpi } from './pay.ts';
+import { lastFive, PAY_APPS, streak, upiLink, validUpi } from './pay.ts';
 
 test('a UPI ID that could change the payment link is refused', () => {
   for (const ok of ['near@okbank', ' 9000000002@ybl ', 'a.b-c_d@bank1']) assert.ok(validUpi(ok), ok);
@@ -10,6 +10,12 @@ test('a UPI ID that could change the payment link is refused', () => {
 test('the UPI link has the right person and amount', () => {
   const u = new URL(upiLink('near@okbank', 'Asha & Co', 900));
   assert.deepEqual([u.searchParams.get('pa'), u.searchParams.get('pn'), u.searchParams.get('am'), u.searchParams.get('cu')], ['near@okbank', 'Asha & Co', '900.00', 'INR']);
+});
+test('every payment app gets the same person and amount', () => {
+  const ask = (s: string) => s.slice(s.indexOf('?'));
+  const links = PAY_APPS.map((a) => upiLink('near@okbank', 'Asha', 900, a.start));
+  assert.ok(links.every((l) => ask(l) === ask(links[0])));
+  assert.ok(links[1].startsWith('phonepe://pay?pa=near@okbank&'));
 });
 test('days in a row', () => {
   const t = '2027-01-02';

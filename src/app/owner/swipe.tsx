@@ -16,8 +16,6 @@ import { useLive } from '@/state/live';
 import { usePlace } from '@/state/place';
 import { C } from '@/theme';
 
-const wide: Filters = { skill: ALL_SKILLS, km: MAX_KM, age: 'Any age', gender: 'Anyone' };
-
 function Group<T extends string | number>({ title, options, value, onPick }: { title: string; options: { label: string; value: T }[]; value: T; onPick: (v: T) => void }) {
   return (
     <View style={{ gap: 8 }}>
@@ -32,16 +30,18 @@ export default function Swipe() {
   const { draft } = useDemo();
   const insets = useSafeAreaInsets();
   const { me } = usePlace();
-  const { people, post, price } = useLive();
+  const { people, post, price, maxKm } = useLive();
+  const furthest = REAL ? maxKm : MAX_KM;
+  const wide: Filters = { skill: ALL_SKILLS, km: furthest, age: 'Any age', gender: 'Anyone' };
   const [list, setList] = useState<Person[] | null>(REAL ? null : PEOPLE);
   const [problem, setProblem] = useState('');
   const spot = useRef(me); // where the shop was when this screen opened
-  const load = useCallback(async () => {
+  const load = async () => {
     if (!REAL || !spot.current) return;
     const r = await people(spot.current);
     if (r.problem) setProblem(r.problem);
     setList(r.people);
-  }, [people]);
+  };
   const latest = useRef(load);
   useFocusEffect(useCallback(() => { void latest.current(); }, []));
 
@@ -86,7 +86,7 @@ export default function Swipe() {
         {!list ? null : left.length === 0 ? (
           <View style={[StyleSheet.absoluteFill, { borderRadius: 30, backgroundColor: C.palePink, padding: 32, alignItems: 'center', justifyContent: 'center', gap: 14 }]}>
             <Heading size={30} center>{everyone.length ? 'That’s everyone nearby' : 'Nobody is live nearby'}</Heading>
-            <Txt center>{everyone.length ? 'Widen your filters, or look at the same people again.' : 'Workers show up here when they are live within 3 km. You can also go back and post the job on the map.'}</Txt>
+            <Txt center>{everyone.length ? 'Widen your filters, or look at the same people again.' : `Workers show up here when they are live within ${furthest} km. You can also go back and post the job on the map.`}</Txt>
             <Btn label={everyone.length ? 'Start over' : 'Look again'} height={52} size={18} bg={C.ink} style={{ paddingHorizontal: 24 }} onPress={() => { setGone([]); setProblem(''); void load(); }} />
           </View>
         ) : (
@@ -105,7 +105,7 @@ export default function Swipe() {
 
       <Sheet open={open} onClose={() => setOpen(false)} title="Filters">
         <Group title="Skill" value={f.skill} onPick={(skill) => change({ skill })} options={same(skills)} />
-        <Group title="How far" value={f.km} onPick={(km) => change({ km })} options={[1, 2, 3].map((n) => ({ label: `${n} km`, value: n }))} />
+        <Group title="How far" value={f.km} onPick={(km) => change({ km })} options={(furthest > 5 ? [2, 5, furthest] : [1, 2, 3]).map((n) => ({ label: `${n} km`, value: n }))} />
         <Group title="Age (everyone is 18 or over)" value={f.age} onPick={(age) => change({ age })} options={same<Filters['age']>(['Any age', '18 to 25', '26 to 40', 'Over 40'])} />
         {!REAL && <Group title="Gender (sample only)" value={f.gender} onPick={(gender) => change({ gender })} options={[{ label: 'Anyone', value: 'Anyone' }, { label: 'Women', value: 'Woman' }, { label: 'Men', value: 'Man' }]} />}
         <Btn label={left.length ? `Show ${plural(left.length, 'person', 'people')}` : 'Nobody matches'} height={60} onPress={() => setOpen(false)} />

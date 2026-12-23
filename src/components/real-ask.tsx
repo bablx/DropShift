@@ -14,7 +14,7 @@ import { Btn, Heading, LinkBtn, Txt } from './ui';
 
 /** Waiting for a real person to say yes. Everything here comes from the server. */
 export function RealAsk() {
-  const { search: s, ownerStep } = useLive();
+  const { search: s, ownerStep, maxKm } = useLive();
   const { hire } = useDemo();
   const [problem, setProblem] = useState('');
   const [leaving, setLeaving] = useState(false);
@@ -38,7 +38,7 @@ export function RealAsk() {
     hire ? [`${hire.person.name} said yes!`, right ? `They’re about ${hire.person.km} km away.` : `Booked for ${hire.time.toLowerCase()}.`]
     : s.status === 'failed' ? [no || 'Nobody took it', s.mode === 'pick' ? 'It happens. Pick someone else.' : 'This job has been open for two hours. Try again, or change it.']
     : s.asking ? [`Asking ${s.asking.name}`, `${no ? no + '. ' : ''}${s.mode === 'pick' ? 'They have 30 seconds to accept.' : `The ${no ? 'next closest' : 'closest'}${s.asking.km ? `, ${s.asking.km} km away` : ''}.`}`]
-    : ['Still looking', `${s.asked ? `We asked ${plural(s.asked, 'person', 'people')} for ${s.skill}.` : `Nobody within 3 km is live for ${s.skill} right now.`} Your job is on the map, and the first person nearby to take it gets it.`];
+    : ['Still looking', `${s.asked ? `We asked ${plural(s.asked, 'person', 'people')} for ${s.skill}.` : `Nobody within ${maxKm} km is live for ${s.skill} right now.`} Your job is on the map, and the first person nearby to take it gets it.`];
 
   return (
     <Screen bg={C.pink} light pad={28}>

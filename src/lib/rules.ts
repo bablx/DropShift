@@ -15,6 +15,10 @@ export function rupees(n: number): string {
 }
 
 export const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+/** Further than this is a ride, so walking minutes stop being useful. */
+export const WALK_KM = 3;
+/** "10 min walk" when it is close, "7.2 km away" when it is not. */
+export const tripLabel = (km: number) => (km > WALK_KM ? `${km.toFixed(1)} km away` : `${walkMinutes(km)} min walk`);
 export const walkMinutes = (km: number) => Math.max(1, Math.round(km * 12));
 export const totalPay = (hours: number, rate: number) => hours * rate;
 /** What the owner pays on top of the worker's pay. The percentage comes from the server and is 0 for now. */

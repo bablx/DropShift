@@ -51,7 +51,7 @@ function Going({ shift: { gig, phone } }: { shift: Shift }) {
   const now = gig.start === 'Right now';
   const turnOn = useFollowMe(true); // only on this screen: it stops the moment you arrive
   const { status } = usePlace();
-  const { at, walk, here } = useNear(gig);
+  const { at, walk, here, far, ride } = useNear(gig);
   const ready = !REAL || now || setOff === gig.id; // a later job shares nothing until they set off
   const cancel = async () => {
     if (REAL && !(await step('cancel'))) return;
@@ -64,14 +64,14 @@ function Going({ shift: { gig, phone } }: { shift: Shift }) {
     <Screen bg={C.yellow}>
       <Txt f="bold" size={22} lh={1.2}>It’s yours, {worker.name}</Txt>
       <View>
-        <Txt f="heavy" size={now ? 112 : 60} lh={1.05} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1} style={{ letterSpacing: -2 }}>{now ? `${walk} min` : gig.start.replace('At ', '')}</Txt>
+        <Txt f="heavy" size={now ? 112 : 60} lh={1.05} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1} style={{ letterSpacing: -2 }}>{now ? (ride ? far : `${walk} min`) : gig.start.replace('At ', '')}</Txt>
         <Heading>{here && ready ? 'You’re here' : now ? 'Head over now' : 'Be there on time'}</Heading>
         <Txt size={18} style={{ marginTop: 4 }}>{!REAL ? 'Show your start code when you get there.' : ready ? `${gig.shop} can see you on the map until you arrive. Keep this screen open.` : `Tap “I’m on my way” when you leave. Until then ${gig.shop} can’t see where you are.`}</Txt>
       </View>
       <View style={{ gap: 4 }}>
         <JobCard gig={gig} />
         {at
-          ? <LinkBtn label="Open walking directions" size={17} onPress={() => Linking.openURL(directionsUrl(at, Platform.OS)).catch(() => {})} />
+          ? <LinkBtn label={ride ? 'Open directions' : 'Open walking directions'} size={17} onPress={() => Linking.openURL(directionsUrl(at, Platform.OS, ride)).catch(() => {})} />
           : status === 'finding' ? <Txt size={16} center style={{ marginTop: 10 }}>Finding where you are…</Txt> : <LinkBtn label="Turn on location" size={17} onPress={turnOn} />}
       </View>
       <View style={{ gap: 6 }}>
@@ -108,7 +108,7 @@ function OnTheJob({ shift: { gig, stage, startedAt, code, sent } }: { shift: Shi
   const text = {
     code: ['Show this code', `${gig.shop} types it in and starts your shift.`],
     working: ['You’re on the clock', `${gig.job} at ${gig.shop}. You both see the same clock.`],
-    confirm: [`Did ${pay} arrive?`, 'Check your UPI app or bank message first. Say yes only when you can see the money.'],
+    confirm: [`Did ${pay} arrive?`, 'Check your UPI app or bank message first. Tap the button only when you can see the money.'],
   }[stage as 'code' | 'working' | 'confirm'];
 
   return (
@@ -133,9 +133,9 @@ function OnTheJob({ shift: { gig, stage, startedAt, code, sent } }: { shift: Shi
       )}
       {stage === 'confirm' && (
         <View style={{ backgroundColor: C.softPink, borderRadius: 26, padding: 22 }}>
-          <Txt f="semi">{REAL && !sent ? `${gig.shop} owes you` : `${gig.shop} says they sent`}</Txt>
+          <Txt f="semi">{REAL && !sent ? `${gig.shop} owes you` : `${gig.shop} is paying you`}</Txt>
           <Txt f="heavy" size={64} lh={1.15}>{pay}</Txt>
-          <Txt size={16}>{!REAL ? 'Sample app: no real money was sent.' : sent ? 'They say it’s on its way to your UPI.' : 'They haven’t said they paid yet.'}</Txt>
+          <Txt size={16}>{!REAL ? 'Sample app: no real money was sent.' : sent ? 'They opened their payment app.' : 'They haven’t opened their payment app yet.'}</Txt>
         </View>
       )}
       {REAL && stage === 'confirm' && <UpiBox />}
@@ -143,7 +143,7 @@ function OnTheJob({ shift: { gig, stage, startedAt, code, sent } }: { shift: Shi
       <View style={{ gap: 6 }}>
         {stage === 'code' && <Btn label="Waiting for the owner…" bg={C.yellow} fg={C.ink} disabled onPress={() => {}} />}
         {stage === 'working' && <Btn label="I’m done" bg={C.yellow} fg={C.ink} disabled={busy} onPress={() => { if (REAL) void step('finish'); else setShiftStage('confirm'); }} />}
-        {stage === 'confirm' && <Btn label="Yes, I got it" bg={C.yellow} fg={C.ink} disabled={busy} onPress={got} />}
+        {stage === 'confirm' && <Btn label="I’ve received the money" bg={C.yellow} fg={C.ink} disabled={busy} onPress={got} />}
         {!!problem && <Txt accessibilityRole="alert" f="semi" size={16} color={C.softPink} center>{problem}</Txt>}
         <LinkBtn label={stage === 'confirm' ? 'No, not yet' : 'Report a problem'} color={C.white} onPress={() => setReport(true)} />
         {REAL && stage === 'confirm' && <LinkBtn label="Look for more work" color={C.white} onPress={() => router.dismissTo('/worker/home')} />}

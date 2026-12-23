@@ -10,7 +10,7 @@ import { Txt } from './ui';
 
 /** Map from you to the shop, with its name, address and distance. */
 export function JobCard({ gig }: { gig: Gig }) {
-  const { me, at, walk, far } = useNear(gig);
+  const { me, at, walk, far, ride } = useNear(gig);
   return (
     <View style={{ borderRadius: 26, backgroundColor: C.white, overflow: 'hidden' }}>
       {HAS_MAP && me ? (
@@ -20,7 +20,7 @@ export function JobCard({ gig }: { gig: Gig }) {
       ) : <RouteMap shop={gig.shop} home={gig.home} />}
       <View style={{ paddingHorizontal: 18, paddingTop: 12, paddingBottom: 14, flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
         <View style={{ flex: 1 }}><Txt f="bold" size={21} lh={1.2}>{gig.shop}{gig.home ? ' (home)' : ''}</Txt><Txt size={16}>{gig.address}</Txt></View>
-        <View style={{ alignItems: 'flex-end' }}><Txt f="bold" size={21} lh={1.2}>{walk} min</Txt><Txt size={16}>{me ? `${far} away` : `${far} walk`}</Txt></View>
+        <View style={{ alignItems: 'flex-end' }}><Txt f="bold" size={21} lh={1.2}>{ride ? far : `${walk} min`}</Txt><Txt size={16}>{ride ? 'away' : me ? `${far} away` : `${far} walk`}</Txt></View>
       </View>
     </View>
   );

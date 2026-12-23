@@ -67,7 +67,7 @@ Store date of birth rather than age, so ages stay correct. Merge near-duplicate 
 
 ## Payments
 
-For the first version, open the owner's UPI app with the amount filled in, then have the worker confirm the money arrived. The app must not say "paid" until that confirmation, because a UPI link alone does not prove payment. The app never holds money. Move to a payment provider later if commission is added.
+For the first version, open the owner's UPI app with the amount filled in, then have the worker confirm the money arrived. The owner has no "I have paid" button: only the worker's "I've received the money" counts. The app must not say "paid" until that confirmation, because a UPI link alone does not prove payment. The app never holds money. Move to a payment provider later if commission is added.
 
 ## Sample content
 

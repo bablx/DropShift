@@ -24,6 +24,9 @@ test('age groups cover everyone exactly once', () => {
   const n = (['18 to 25', '26 to 40', 'Over 40'] as const).map((age) => r.findPeople(PEOPLE, { ...base, age }).length);
   assert.equal(n[0] + n[1] + n[2], PEOPLE.length);
 });
+test('close trips are in minutes, long ones in km', () => {
+  assert.deepEqual([0.8, 3, 7.24].map(r.tripLabel), ['10 min walk', '36 min walk', '7.2 km away']);
+});
 test('a service fee is added on top and never taken from the worker', () => {
   assert.equal(r.serviceFee(900, 0), 0);
   assert.equal(r.serviceFee(900, 5), 45);

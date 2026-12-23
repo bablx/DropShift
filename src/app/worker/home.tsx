@@ -33,7 +33,7 @@ export default function WorkerHome() {
   const insets = useSafeAreaInsets();
   const owed = REAL && shift?.stage === 'confirm'; // waiting for money, and free for other work
   const busy = !!shift && shift.stage !== 'paid' && !owed;
-  const { gigs, claim } = useLive();
+  const { gigs, claim, maxKm } = useLive();
   const [taking, setTaking] = useState(false);
   const found: Gig | undefined = gigs.find((g) => g.id === picked) ?? gigs[0];
   const gig = found ?? GIGS[0]; // only drawn when `found`
@@ -86,6 +86,9 @@ export default function WorkerHome() {
   // With a real location the bubbles are pinned to the map, so they move with it when you drag or zoom.
   const real = HAS_MAP && live && !!me && !!base;
   const q = Math.min(kx, ky);
+  // Real jobs can be far away: start zoomed out just enough to show the closest few. Whole steps keep the map still.
+  const reach = REAL && me ? gigs.map((g) => metresBetween(me, gigPlace(g, me))).sort((a, b) => a - b).slice(0, 6).at(-1) ?? 0 : 0;
+  const out = Math.max(1, Math.ceil(reach / 700));
   const you = { x: 196 * kx, y: topBar + 238 * ky };
   const bubble = (g: Gig, z = 1) => {
     const size = bubbleSize(g.pay) * k * z;
@@ -106,7 +109,7 @@ export default function WorkerHome() {
               {real ? (
                 <RealMap
                   dark label="Map of jobs around you" bottom={34} onScale={setScale}
-                  region={regionAt(me, you.x, you.y, width, box, METRES_PER_STEP / q)}
+                  region={regionAt(me, you.x, you.y, width, box, (METRES_PER_STEP * out) / q)}
                   ring={{ at: me, metres: 120 * METRES_PER_STEP }}
                   pins={[
                     { id: 'me', at: me, art: <MeDot color={C.pink} />, label: 'You are here' },
@@ -155,7 +158,7 @@ export default function WorkerHome() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1, gap: 2 }}>
           <Heading size={32} color={fg}>{busy ? 'You have a job on' : !live ? 'Taking a break' : found ? gig.job : 'Looking for work'}</Heading>
-          <Txt size={18} color={fg}>{busy ? `${shift.gig.job}, ${shift.gig.shop}` : !live ? 'Nobody can send you work until you go live.' : found ? `${gig.shop}${gig.home ? ' (home)' : ''}, ${near.walk} min walk` : 'Keep this screen open. Jobs within 3 km show up here by themselves.'}</Txt>
+          <Txt size={18} color={fg}>{busy ? `${shift.gig.job}, ${shift.gig.shop}` : !live ? 'Nobody can send you work until you go live.' : found ? `${gig.shop}${gig.home ? ' (home)' : ''}, ${near.trip}` : `Keep this screen open. Jobs within ${maxKm} km show up here by themselves.`}</Txt>
         </View>
         {(busy || (live && found)) && <SkillArt skill={busy ? shift.gig.skill : gig.skill} size={60} />}
         </View>

@@ -20,7 +20,7 @@ export type Hire = Draft & { person: Person; rate: number; stage: HireStage; hir
 /** dob (DD/MM/YYYY) is used by real accounts. The sample app only asks for an age, like the design. */
 export type Worker = { name: string; age: string; dob: string; skills: string[]; list: string[] };
 export type ShiftStage = 'going' | 'code' | 'working' | 'confirm' | 'paid';
-/** code, phone and sent (the owner says they paid) come from the server. The sample app has its own. */
+/** code, phone and sent (the owner opened their payment app) come from the server. The sample app has its own. */
 export type Shift = { gig: Gig; stage: ShiftStage; startedAt: number; code?: string; phone?: string; sent?: boolean; score?: number };
 
 // A real account starts empty. The sample app starts filled in, so it can be tried quickly.

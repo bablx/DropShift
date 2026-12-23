@@ -3,9 +3,17 @@
 /** Matches the server's check, so mistakes show before sending. */
 export const validUpi = (id: string) => /^[A-Za-z0-9._-]{2,100}@[A-Za-z][A-Za-z0-9]{1,40}$/.test(id.trim());
 
-/** Opens a UPI app with the person and the amount filled in. */
-export const upiLink = (id: string, name: string, rupees: number) =>
-  `upi://pay?pa=${id}&pn=${encodeURIComponent(name)}&am=${rupees.toFixed(2)}&cu=INR&tn=${encodeURIComponent('DropShift job')}`;
+/** Android shows its own chooser for "any". iPhone has no chooser, so there the owner picks from this list. */
+export const PAY_APPS = [
+  { name: 'Google Pay', start: 'tez://upi/pay' },
+  { name: 'PhonePe', start: 'phonepe://pay' },
+  { name: 'Paytm', start: 'paytmmp://pay' },
+  { name: 'Another UPI app', start: 'upi://pay' },
+];
+
+/** Opens a payment app with the person and the amount filled in. */
+export const upiLink = (id: string, name: string, rupees: number, start = 'upi://pay') =>
+  `${start}?pa=${id}&pn=${encodeURIComponent(name)}&am=${rupees.toFixed(2)}&cu=INR&tn=${encodeURIComponent('DropShift job')}`;
 
 const dayBefore = (iso: string, n = 1) => new Date(Date.parse(iso) - n * 86400_000).toISOString().slice(0, 10);
 

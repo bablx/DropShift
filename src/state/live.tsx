@@ -30,7 +30,7 @@ type OwnerJob = {
 };
 type Shift = ServerGig & { status: Status; started_at: string | null; cancelled_by: string | null; code: string | null; phone: string | null };
 type Offer = ServerGig & { offer: string; expires_at: string };
-type State = { now: string; fee_percent: number; owner: OwnerJob | null; worker: { earned: number; done: Record<string, number>; offer: Offer | null; shift: Shift | null; gigs: ServerGig[]; upi: string | null; days: string[]; score: number | null } | null };
+type State = { now: string; fee_percent: number; max_km?: number; owner: OwnerJob | null; worker: { earned: number; done: Record<string, number>; offer: Offer | null; shift: Shift | null; gigs: ServerGig[]; upi: string | null; days: string[]; score: number | null } | null };
 export type PastJob = { id: string; skill: string; who: string | null; pay: number; hours: number; status: Status; at: string };
 
 const HIRE: Partial<Record<Status, HireStage>> = { accepted: 'coming', arrived: 'code', working: 'working', finished: 'pay', sent: 'confirming', paid: 'paid' };
@@ -49,6 +49,7 @@ function useLiveState() {
   const [offer, setOffer] = useState<LiveOffer | null>(null);
   const [gigs, setGigs] = useState<Gig[]>(REAL ? [] : GIGS);
   const [feePercent, setFeePercent] = useState(0); // set on the server, and 0 for now
+  const [maxKm, setMaxKm] = useState(3); // how far apart people are matched, set on the server
   const [upi, setUpi] = useState('');
   const [days, setDays] = useState<string[]>([]); // the days they worked, newest first
   const [offline, setOffline] = useState(false);
@@ -96,6 +97,7 @@ function useLiveState() {
     if (w?.shift?.status === 'cancelled') close(w.shift.id, () => setNotice(`${w.shift!.shop} cancelled that job.`));
 
     setFeePercent(Number(s.fee_percent));
+    setMaxKm(s.max_km ?? 3);
     const next = JSON.stringify([o, w, skew.current]);
     if (next === last.current) return;
     last.current = next;
@@ -166,7 +168,7 @@ function useLiveState() {
       return r.problem;
     };
     return {
-      search, offer, gigs, offline, looking, awake, upi, days,
+      search, offer, gigs, offline, looking, awake, upi, days, maxKm,
       /** The price of the job being posted: the worker gets `pay`, the owner pays `total`. */
       price: { pay, fee, total: pay + fee },
       /** Asks the closest person, or one chosen person. */
@@ -188,7 +190,7 @@ function useLiveState() {
       },
       workerStep: (step: 'arrive' | 'finish' | 'got_money' | 'cancel' | 'close') => tell('job_step', { p_job: ids.current.shift, p_step: step }),
     };
-  }, [search, offer, gigs, offline, looking, awake, upi, days, pay, fee, draft, show]);
+  }, [search, offer, gigs, offline, looking, awake, upi, days, maxKm, pay, fee, draft, show]);
 }
 
 const Ctx = createContext<ReturnType<typeof useLiveState> | null>(null);

@@ -37,7 +37,7 @@ before(async () => {
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant all on functions to anon, authenticated;`);
-  for (const f of ['20261223000000_accounts', '20261224000000_hiring', '20261225000000_live_walk', '20261226000000_pay_and_trust', '20261227000000_everyone_hires'])
+  for (const f of ['20261223000000_accounts', '20261224000000_hiring', '20261225000000_live_walk', '20261226000000_pay_and_trust', '20261227000000_everyone_hires', '20261228000000_wider_range'])
     await db.exec(readFileSync(new URL(`./migrations/${f}.sql`, import.meta.url), 'utf8'));
   for (const n of [1, 2, 3, 4]) await db.query('insert into auth.users values ($1, $2)', [id(n), `91900000000${n}`]);
   for (const s of [SHOP, SHOP2]) await as(s, `select public.save_shop('Shop', '1 Road', 150) r`);
@@ -119,10 +119,24 @@ test('people who are off, gone quiet, or too far away are never asked', async ()
   await live(NEAR, 0.5, false);
   await db.query(`update public.workers set seen_at = now() - interval '2 minutes' where id = $1`, [FAR]);
   assert.equal((await post()).owner.asking, null);
-  await live(NEAR, 5);
+  await live(NEAR, 11);
   assert.equal((await state(SHOP)).owner.asking, null);
   await live(FAR, 1); // coming live now gets the job
   assert.equal((await state(SHOP)).owner.asking.name, 'Far');
+});
+
+test('someone up to 10 km away can be found, but anyone closer is asked first', async () => {
+  await live(NEAR, 9.5);
+  assert.equal((await post()).owner.asking.name, 'Far', '2 km beats 9.5 km');
+  await answer(FAR, false);
+  assert.equal((await state(SHOP)).owner.asking.name, 'Near');
+  await answer(NEAR, false);
+  assert.equal((await live(NEAR, 9.5)).worker.gigs.length, 1);
+  assert.equal((await live(NEAR, 10.5)).worker.gigs.length, 0);
+  assert.equal((await state(SHOP)).max_km, 10);
+  await db.exec('update public.settings set max_km = 5');
+  assert.equal((await live(NEAR, 9.5)).worker.gigs.length, 0, 'the setting can be changed later');
+  await db.exec('update public.settings set max_km = 10');
 });
 
 test('going off forgets the location', async () => {

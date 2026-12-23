@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Keyboard, Linking, View } from 'react-native';
+import { Keyboard, Linking, Platform, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,13 +13,13 @@ import { RateRow } from '@/components/rate-row';
 import { HAS_MAP, RealMap } from '@/components/real-map';
 import { ReportSheet } from '@/components/report-sheet';
 import { Screen } from '@/components/screen';
-import { Btn, Dashes, Heading, LinkBtn, RoundBtn, Sheet, Txt } from '@/components/ui';
+import { Btn, Dashes, Heading, LinkBtn, Press, RoundBtn, Sheet, Txt } from '@/components/ui';
 import { WorkClock } from '@/components/work-clock';
 import { SAMPLE_CODE, SAMPLE_PHONE } from '@/data/sample';
 import { between, distanceLabel, metresBetween, offset, regionFor } from '@/lib/geo';
 import { useAppWidth, useNow } from '@/lib/hooks';
-import { upiLink } from '@/lib/pay';
-import { plural, rupees, seenLabel, walkMinutes } from '@/lib/rules';
+import { PAY_APPS, upiLink } from '@/lib/pay';
+import { plural, rupees, seenLabel, WALK_KM, walkMinutes } from '@/lib/rules';
 import { REAL } from '@/lib/supabase';
 import { hireTotal, useDemo, type Hire } from '@/state/demo';
 import { useLive } from '@/state/live';
@@ -90,14 +90,25 @@ function TrackHire({ hire }: { hire: Hire }) {
     setCode('');
   };
   const home = () => router.dismissTo('/owner/post');
+
+  /** Opens a payment app. Opening it proves nothing: only the worker can say that the money arrived. */
+  const openPay = async (app = PAY_APPS[PAY_APPS.length - 1]) => {
+    setSheet('');
+    setPayNote('');
+    if (stage === 'pay' && !(await step('sent'))) return;
+    Linking.openURL(upiLink(hire.upi!, name, hireTotal(hire), app.start)).catch(() =>
+      setPayNote(app.start.startsWith('upi:') ? 'No payment app opened. Copy the UPI ID and pay from your own app.' : `${app.name} isn’t on this phone. Pick another app.`));
+  };
+  const pay = () => { if (REAL && hire.upi && Platform.OS !== 'ios') void openPay(); else setSheet('upi'); };
+  const copy = () => Clipboard.setStringAsync(hire.upi!).then(() => setPayNote('Copied. Paste it in your payment app.'), () => setPayNote('Couldn’t copy it. Type it in instead.'));
   const view = {
     coming: later
       ? { title: `${name} is booked`, sub: `${hire.time}, ${plural(hire.hours, 'hour')} at ${shop.name}.`, cta: `${name} has arrived`, next: () => setHireStage('code'), alt: 'Get someone else', other: () => { setHireStage('done'); home(); } }
       : { title: away ? `${name} is ${away} min away` : `${name} is almost there`, sub: `Walking to ${shop.name}.`, cta: `${name} has arrived`, next: () => setHireStage('code'), alt: 'Get someone else', other: () => { setHireStage('done'); home(); } },
     code: { title: `Type ${name}’s code`, sub: `Ask ${name} for the 4 numbers. Only you can start the shift.`, cta: 'Start the shift', next: start, alt: `${name} isn’t here yet`, other: () => setHireStage('coming') },
     working: { title: `${name} is working`, sub: 'You both see the same clock.', cta: 'Finish the shift', next: () => setHireStage('pay'), alt: 'Report a problem', other: () => setSheet('report') },
-    pay: { title: 'Good work today', sub: `The money goes straight to ${name}’s UPI.`, cta: `Pay ${total}`, next: () => setSheet('upi'), alt: 'Something’s wrong with the hours', other: () => setSheet('hours') },
-    confirming: { title: `Checking with ${name}`, sub: `We say “paid” only after ${name} gets the money.`, cta: `Waiting for ${name}…`, next: () => {}, alt: 'Report a problem', other: () => setSheet('report') },
+    pay: { title: 'Good work today', sub: `The money goes straight to ${name}’s UPI.`, cta: `Pay ${total}`, next: pay, alt: 'Something’s wrong with the hours', other: () => setSheet('hours') },
+    confirming: { title: `Waiting for ${name}`, sub: `It says “paid” only after ${name} taps “I’ve received the money”.`, cta: `Waiting for ${name}…`, next: () => {}, alt: 'Report a problem', other: () => setSheet('report') },
     paid: { title: `Paid. How was ${name}?`, sub: rating ? 'Thanks, saved for this sample.' : 'One tap is enough.', cta: `Hire ${name} again tomorrow`, next: () => router.push(`/owner/ask?person=${p.id}&time=Tomorrow`), alt: 'Back to the start', other: () => { setHireStage('done'); home(); } },
   };
   // Real jobs: the worker's own phone says when they arrive, and the server checks every step.
@@ -105,14 +116,14 @@ function TrackHire({ hire }: { hire: Hire }) {
   const close = async () => { if (await step('close')) home(); };
   const real: Partial<Record<Hire['stage'], Partial<(typeof view)['coming']>>> = {
     coming: seen ? {
-      title: metres < 60 ? `${name} is almost there` : `${name} is ${walkMinutes(metres / 1000)} min away`,
+      title: metres < 60 ? `${name} is almost there` : `${name} is ${metres > WALK_KM * 1000 ? distanceLabel(metres) : `${walkMinutes(metres / 1000)} min`} away`,
       sub: now - seen.seen < 30000 ? `${distanceLabel(metres)} from ${shop.name}.` : `Last seen ${seenLabel(now - seen.seen)} ago, ${distanceLabel(metres)} away.`,
       cta: `Waiting for ${name} to arrive…`, next: () => {}, alt: 'Cancel this hire', other: cancel,
     } : { title: later ? `${name} is booked` : `${name} is on the way`, sub: later ? `${hire.time}, ${plural(hire.hours, 'hour')} at ${shop.name}.` : `They were ${p.km} km away when they said yes.`, cta: `Waiting for ${name} to arrive…`, next: () => {}, alt: 'Cancel this hire', other: cancel },
     code: { alt: 'Cancel this hire', other: cancel },
     working: { next: () => step('finish') },
-    pay: { sub: `Pay ${name} yourself. This app never holds your money.` },
-    confirming: { alt: 'Post another job', other: home },
+    pay: { sub: `Tap Pay and pick your payment app. It goes straight to ${name}.` },
+    confirming: { cta: 'Open my payment app again', next: pay, alt: 'Post another job', other: home },
     paid: { title: `Paid. How was ${name}?`, sub: hire.score ? 'Thanks, that’s saved.' : 'One tap is enough.', cta: 'Post another job', next: close, alt: 'Back to the start', other: close },
   };
   const now2 = stage === 'done' ? 'paid' : stage;
@@ -160,6 +171,13 @@ function TrackHire({ hire }: { hire: Hire }) {
             </View>
             {!!hire.fee && <Txt size={16}>This is {name}’s pay. The {rupees(hire.fee)} service fee is separate.</Txt>}
             <Dashes />
+            {REAL && !!hire.upi && (
+              <Press accessibilityLabel={`Copy ${name}’s UPI ID, ${hire.upi}`} onPress={copy} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Txt size={16} numberOfLines={1} style={{ flex: 1 }}>To {hire.upi}</Txt>
+                <Txt f="semi" size={16} color={C.pinkText}>Copy</Txt>
+              </Press>
+            )}
+            {!!payNote && <Txt accessibilityRole="alert" f="semi" size={16}>{payNote}</Txt>}
           </View>
         )}
         {(stage === 'paid' || stage === 'done') && (
@@ -168,7 +186,7 @@ function TrackHire({ hire }: { hire: Hire }) {
 
         <View style={{ gap: 4 }}>
           {!!problem && <Txt accessibilityRole="alert" f="semi" size={16} color={C.pinkText} center>{problem}</Txt>}
-          <Btn label={v.cta} onPress={v.next} disabled={busy || stage === 'confirming' || (REAL && stage === 'coming') || (stage === 'code' && code.length < 4)} />
+          <Btn label={v.cta} onPress={v.next} disabled={busy || (!REAL && stage === 'confirming') || (REAL && stage === 'coming') || (stage === 'code' && code.length < 4)} />
           <LinkBtn label={v.alt} onPress={v.other} />
           {REAL && v.alt !== 'Report a problem' && <LinkBtn label="Report a problem" onPress={() => setSheet('report')} />}
         </View>
@@ -180,19 +198,19 @@ function TrackHire({ hire }: { hire: Hire }) {
         {REAL && <Btn label="Call now" bg={C.blue} onPress={() => Linking.openURL(`tel:${hire.phone}`).catch(() => {})} />}
         <Btn label="Close" onPress={() => setSheet('')} />
       </Sheet>
-      <Sheet open={sheet === 'upi'} onClose={() => setSheet('')} title={`Pay ${total} by UPI`}>
-        <Txt>{REAL ? `Pay ${name} yourself, straight to their UPI. This app never holds your money. ${name} then confirms that it arrived.` : `In the real app, your own UPI app opens here with ${name}’s details and the amount filled in. This app never holds your money.`}</Txt>
-        {!REAL ? <Txt f="semi">This is a sample. No money moves.</Txt> : hire.upi ? (
-          <View style={{ gap: 10, backgroundColor: C.palePink, borderRadius: 18, padding: 16 }}>
-            <Txt size={16}>{name}’s UPI ID</Txt>
-            <Txt f="bold" size={20} selectable>{hire.upi}</Txt>
-            <Btn label="Open my UPI app" height={54} size={19} bg={C.blue} onPress={() => { setPayNote(''); Linking.openURL(upiLink(hire.upi!, name, hireTotal(hire))).catch(() => setPayNote('No UPI app opened. Copy the UPI ID and pay from your own app.')); }} />
-            <LinkBtn label="Copy the UPI ID" onPress={() => { Clipboard.setStringAsync(hire.upi!).then(() => setPayNote('Copied. Paste it in your UPI app.'), () => setPayNote('Couldn’t copy it. Type it in instead.')); }} />
-            {!!payNote && <Txt accessibilityRole="alert" f="semi" size={16}>{payNote}</Txt>}
-            <Txt size={15}>Check the name in your UPI app before you pay.</Txt>
-          </View>
-        ) : <Txt f="semi">{name} hasn’t added a UPI ID yet. Ask them to add it on their screen, and it will show up here.</Txt>}
-        <Btn label="I have paid" onPress={() => { setSheet(''); if (REAL) void step('sent'); else setHireStage('confirming'); }} />
+      <Sheet open={sheet === 'upi'} onClose={() => setSheet('')} title={REAL && !hire.upi ? 'No UPI ID yet' : `Pay ${total} with`}>
+        {!REAL ? (
+          <>
+            <Txt>In the real app, your own payment app opens here with {name}’s details and the amount filled in. This app never holds your money.</Txt>
+            <Txt f="semi">This is a sample. No money moves.</Txt>
+            <Btn label="Open my payment app" onPress={() => { setSheet(''); setHireStage('confirming'); }} />
+          </>
+        ) : hire.upi ? (
+          <>
+            {PAY_APPS.map((app) => <Btn key={app.name} label={app.name} height={56} size={19} bg={C.blue} onPress={() => openPay(app)} />)}
+            <Txt size={16}>Check the name in the app before you pay.</Txt>
+          </>
+        ) : <Txt>{name} hasn’t added a UPI ID. Ask them to add it on their screen, then tap Pay again. If you pay in cash, {name} just taps “I’ve received the money”.</Txt>}
         <Btn label="Not yet" height={52} size={18} bg={C.palePink} fg={C.ink} onPress={() => setSheet('')} />
       </Sheet>
       <ReportSheet open={sheet === 'report'} onClose={() => setSheet('')} title="What’s wrong?" reasons={['Didn’t come', 'Left early', 'Work not done', 'Felt unsafe', 'Payment problem', 'Something else']} side="owner" />
