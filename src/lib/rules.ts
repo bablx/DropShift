@@ -69,6 +69,9 @@ export const ageOn = (born: string, today: string) => Number(today.slice(0, 4)) 
 export const indiaToday = (now = Date.now()) => new Date(now + 5.5 * 3600_000).toISOString().slice(0, 10);
 export const validAge = (age: string) => /^\d{2}$/.test(age) && Number(age) >= MIN_AGE;
 
+/** 40000 -> "40 sec", 130000 -> "2 min" */
+export const seenLabel = (ms: number) => (ms < 60000 ? `${Math.round(ms / 1000)} sec` : `${Math.floor(ms / 60000)} min`);
+
 /** Bigger pay, bigger bubble. */
 export const bubbleSize = (pay: number) => clamp(70 + pay * 0.0485, 76, 140);
 

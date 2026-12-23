@@ -31,7 +31,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "DropShift uses your location to show work near you and guide you to the shop."
+          "locationWhenInUsePermission": "DropShift uses your location to show work near you, guide you to the shop, and show the shop you are on your way."
         }
       ],
       "expo-sqlite"

@@ -1,4 +1,4 @@
-// Runs both database files in a small Postgres inside Node, and plays through real hires.
+// Runs the database files in a small Postgres inside Node, and plays through real hires.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { before, beforeEach, test } from 'node:test';
@@ -24,6 +24,8 @@ const post = (who = SHOP, worker: string | null = null, skill = 'Cooking') => as
 const answer = async (who: string, yes: boolean) => as(who, 'select public.answer_offer($1, $2) r', [(await state(who)).worker.offer.offer, yes]);
 const claim = (who: string, job: string) => as(who, 'select public.claim_job($1) r', [job]);
 const step = (who: string, job: string, s: string, code: string | null = null) => as(who, 'select public.job_step($1, $2, $3) r', [job, s, code]);
+const walk = (who: string, km: number) => as(who, 'select public.on_my_way($1, $2) r', [LAT + km / 111.2, LNG]);
+const spots = async () => (await db.query('select walk_lat, walk_lng, walk_at from public.jobs')).rows[0];
 const timeOut = () => db.query(`update public.offers set expires_at = now() - interval '1 second' where status = 'pending'`);
 
 before(async () => {
@@ -35,7 +37,7 @@ before(async () => {
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant all on functions to anon, authenticated;`);
-  for (const f of ['20261223000000_accounts', '20261224000000_hiring'])
+  for (const f of ['20261223000000_accounts', '20261224000000_hiring', '20261225000000_live_walk'])
     await db.exec(readFileSync(new URL(`./migrations/${f}.sql`, import.meta.url), 'utf8'));
   for (const n of [1, 2, 3, 4]) await db.query('insert into auth.users values ($1, $2)', [id(n), `91900000000${n}`]);
   for (const s of [SHOP, SHOP2]) await as(s, `select public.save_shop('Shop', '1 Road', 150) r`);
@@ -176,7 +178,37 @@ test('either side can cancel before the work starts, and the other is told', asy
   assert.equal((await state(NEAR)).worker.shift, null);
 });
 
+test('only the owner who hired them sees a worker walk over, and only until they arrive', async () => {
+  await post();
+  await walk(NEAR, 0.4); // asked, but has not said yes
+  assert.equal((await state(SHOP)).owner.walk, null);
+  await answer(NEAR, true);
+  assert.equal((await state(SHOP)).owner.walk, null, 'nothing until they share it');
+  await walk(FAR, 1); // someone else cannot move them
+  assert.equal((await state(SHOP)).owner.walk, null);
+  await walk(NEAR, 0.3);
+  const { owner } = await state(SHOP);
+  assert.ok(Math.abs(owner.walk.lat - (LAT + 0.3 / 111.2)) < 1e-9);
+  assert.deepEqual([owner.lat, owner.lng], [LAT, LNG]);
+  for (const other of [FAR, SHOP2, NEAR]) assert.ok(!JSON.stringify(await state(other)).includes('walk'), 'nobody else is sent it');
+  await step(NEAR, owner.id, 'arrive');
+  assert.equal((await state(SHOP)).owner.walk, null);
+  assert.deepEqual(await spots(), { walk_lat: null, walk_lng: null, walk_at: null }, 'and it is wiped, not only hidden');
+  await walk(NEAR, 0.2);
+  assert.deepEqual(await spots(), { walk_lat: null, walk_lng: null, walk_at: null }, 'a late message changes nothing');
+});
+
+test('cancelling wipes the spot, and an old spot is not shown', async () => {
+  const job = (await post()).owner.id;
+  await answer(NEAR, true);
+  await walk(NEAR, 0.3);
+  await db.query(`update public.jobs set walk_at = now() - interval '20 minutes'`);
+  assert.equal((await state(SHOP)).owner.walk, null);
+  await step(SHOP, job, 'cancel');
+  assert.deepEqual(await spots(), { walk_lat: null, walk_lng: null, walk_at: null });
+});
+
 test('nobody can reach the tables or the inner functions directly', async () => {
-  for (const sql of ['select * from public.jobs', 'select * from public.offers', `select public.take_job('${id(1)}', '${NEAR}')`, `select public.person('${NEAR}')`, 'select public.free_workers(1, 1)', `select public.advance_job('${id(1)}')`])
+  for (const sql of ['select * from public.jobs', 'select * from public.offers', `select public.take_job('${id(1)}', '${NEAR}')`, `select public.person('${NEAR}')`, 'select public.free_workers(1, 1)', 'select public.base_state()', `select public.advance_job('${id(1)}')`])
     await assert.rejects(as(FAR, sql), /permission denied/, sql);
 });

@@ -14,9 +14,9 @@ import { Screen } from '@/components/screen';
 import { Btn, Dashes, Heading, LinkBtn, Press, RoundBtn, Sheet, Txt } from '@/components/ui';
 import { WorkClock } from '@/components/work-clock';
 import { SAMPLE_CODE, SAMPLE_PHONE } from '@/data/sample';
-import { between, offset, regionFor } from '@/lib/geo';
+import { between, distanceLabel, metresBetween, offset, regionFor } from '@/lib/geo';
 import { useAppWidth, useNow } from '@/lib/hooks';
-import { plural, rupees, walkMinutes } from '@/lib/rules';
+import { plural, rupees, seenLabel, walkMinutes } from '@/lib/rules';
 import { REAL } from '@/lib/supabase';
 import { hireTotal, useDemo, type Hire } from '@/state/demo';
 import { useLive } from '@/state/live';
@@ -55,18 +55,22 @@ function TrackHire({ hire }: { hire: Hire }) {
   const total = rupees(hireTotal(hire));
   const later = hire.time !== 'Right now';
 
-  const now = useNow(stage === 'coming' && !later && !REAL);
+  const now = useNow(stage === 'coming' && (REAL || !later));
   const walk = walkMinutes(p.km);
   const gone = Math.max(0, (now - hire.hiredAt) / 1000 / SECONDS_PER_MINUTE);
   const away = Math.max(0, Math.ceil(walk - gone));
   // The worker's place on the map is only shown on the way. After that the pin just sits at the shop.
   const progress = stage === 'coming' ? (later || REAL ? 0 : Math.min(0.92, 0.3 + 0.62 * (gone / walk))) : 1;
 
-  // Your shop is where this phone is. A sample worker walks in from a made-up spot nearby.
-  // Real workers are not drawn on the way yet: that comes with step 4.
-  useFollowMe(stage === 'coming');
-  const { base: door } = usePlace();
-  const from = door && offset(door, p.km * -450, p.km * -890);
+  // Real jobs: the server sends the job's place and, until they arrive, where the worker is.
+  // Sample: your shop is where this phone is, and a pretend worker walks in from a made-up spot nearby.
+  useFollowMe(!REAL && stage === 'coming');
+  const { base } = usePlace();
+  const door = REAL ? hire.at : base;
+  const seen = stage === 'coming' ? hire.walk : undefined;
+  const from = REAL ? seen ?? door : door && offset(door, p.km * -450, p.km * -890);
+  const who = REAL ? seen : stage === 'coming' && door && from ? between(from, door, progress) : undefined;
+  const metres = seen && door ? metresBetween(seen, door) : 0;
 
   // Pretend worker confirms the money a few seconds after the owner pays.
   useEffect(() => {
@@ -96,7 +100,11 @@ function TrackHire({ hire }: { hire: Hire }) {
   const cancel = async () => { if (await step('cancel')) home(); };
   const close = async () => { if (await step('close')) home(); };
   const real: Partial<Record<Hire['stage'], Partial<(typeof view)['coming']>>> = {
-    coming: { title: later ? `${name} is booked` : `${name} is on the way`, sub: later ? `${hire.time}, ${plural(hire.hours, 'hour')} at ${shop.name}.` : `They were ${p.km} km away when they said yes.`, cta: `Waiting for ${name} to arrive…`, next: () => {}, alt: 'Cancel this hire', other: cancel },
+    coming: seen ? {
+      title: metres < 60 ? `${name} is almost there` : `${name} is ${walkMinutes(metres / 1000)} min away`,
+      sub: now - seen.seen < 30000 ? `${distanceLabel(metres)} from ${shop.name}.` : `Last seen ${seenLabel(now - seen.seen)} ago, ${distanceLabel(metres)} away.`,
+      cta: `Waiting for ${name} to arrive…`, next: () => {}, alt: 'Cancel this hire', other: cancel,
+    } : { title: later ? `${name} is booked` : `${name} is on the way`, sub: later ? `${hire.time}, ${plural(hire.hours, 'hour')} at ${shop.name}.` : `They were ${p.km} km away when they said yes.`, cta: `Waiting for ${name} to arrive…`, next: () => {}, alt: 'Cancel this hire', other: cancel },
     code: { alt: 'Cancel this hire', other: cancel },
     working: { next: () => step('finish') },
     paid: { title: `${name} got the money`, sub: 'All done. Thanks for using the app.', cta: 'Post another job', next: close, alt: 'Back to the start', other: close },
@@ -108,8 +116,8 @@ function TrackHire({ hire }: { hire: Hire }) {
     <Screen bg={C.mapPink} edge>
       <View style={{ flex: 1, minHeight: 220, overflow: 'hidden' }}>
         {HAS_MAP && door && from ? (
-          <RealMap label={`Map showing ${name} and your shop`} bottom={34} region={regionFor(from, door)} line={!REAL && stage === 'coming' ? [between(from, door, progress), door] : undefined}
-            pins={[{ id: 'shop', at: door, art: <ShopDot size={56} /> }, ...(!REAL && stage === 'coming' ? [{ id: 'worker', at: between(from, door, progress), art: <MapFace look={p.look} size={64} /> }] : [])]} />
+          <RealMap label={`Map showing ${name} and your shop`} bottom={34} region={regionFor(from, door)} line={who ? [who, door] : undefined}
+            pins={[{ id: 'shop', at: door, art: <ShopDot size={56} /> }, ...(who ? [{ id: 'worker', at: who, art: <MapFace look={p.look} size={64} /> }] : [])]} />
         ) : <View style={{ position: 'absolute', left: 0, top: 0, marginTop: insets.top }}><PinkMap width={width} look={p.look} name={name} progress={progress} /></View>}
         <RoundBtn label="Back" bg={C.white} onPress={home} style={{ position: 'absolute', left: 16, top: insets.top + 16 }}><Icon name="back" /></RoundBtn>
       </View>

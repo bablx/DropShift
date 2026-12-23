@@ -45,11 +45,12 @@ function useStep() {
 
 function Going({ shift: { gig, phone } }: { shift: Shift }) {
   const { step, busy, problem } = useStep();
-  const { worker, setShiftStage, cancelShift, setNotice } = useDemo();
+  const { worker, setShiftStage, cancelShift, setNotice, setOff, setSetOff } = useDemo();
   const now = gig.start === 'Right now';
   const turnOn = useFollowMe(true); // only on this screen: it stops the moment you arrive
   const { status } = usePlace();
   const { at, walk, here } = useNear(gig);
+  const ready = !REAL || now || setOff === gig.id; // a later job shares nothing until they set off
   const cancel = async () => {
     if (REAL && !(await step('cancel'))) return;
     setNotice('You gave that job back.');
@@ -63,7 +64,7 @@ function Going({ shift: { gig, phone } }: { shift: Shift }) {
       <View>
         <Txt f="heavy" size={now ? 112 : 76} lh={1.05} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1} style={{ letterSpacing: -2 }}>{now ? `${walk} min` : gig.start.replace('At ', '')}</Txt>
         <Heading>{here ? 'You’re here' : now ? 'Head over now' : 'Be there on time'}</Heading>
-        <Txt size={18} style={{ marginTop: 4 }}>Show your start code when you get there.</Txt>
+        <Txt size={18} style={{ marginTop: 4 }}>{!REAL ? 'Show your start code when you get there.' : ready ? `${gig.shop} can see you on the map until you arrive. Keep this screen open.` : `Tap “I’m on my way” when you leave. Until then ${gig.shop} can’t see where you are.`}</Txt>
       </View>
       <View style={{ gap: 4 }}>
         <JobCard gig={gig} />
@@ -72,7 +73,7 @@ function Going({ shift: { gig, phone } }: { shift: Shift }) {
           : status === 'finding' ? <Txt size={16} center style={{ marginTop: 10 }}>Finding where you are…</Txt> : <LinkBtn label="Turn on location" size={17} onPress={turnOn} />}
       </View>
       <View style={{ gap: 6 }}>
-        <Btn label="I’ve arrived" height={72} size={22} bg={C.ink} disabled={busy} onPress={arrive} style={{ borderRadius: 24 }} />
+        <Btn label={ready ? 'I’ve arrived' : 'I’m on my way'} height={72} size={22} bg={C.ink} disabled={busy} onPress={ready ? arrive : () => setSetOff(gig.id)} style={{ borderRadius: 24 }} />
         {!!problem && <Txt accessibilityRole="alert" f="semi" size={16} center>{problem}</Txt>}
         {REAL && !!phone && <LinkBtn label="Call the shop" size={17} onPress={() => Linking.openURL(`tel:${phone}`).catch(() => {})} />}
         <LinkBtn label="I can’t make it" size={17} onPress={cancel} />

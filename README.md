@@ -29,7 +29,7 @@ To send them your latest changes, run `npx eas-cli@latest update --channel previ
 
 Real accounts need a free Supabase project. Until the keys are filled in, you get the sample app.
 
-1. In the project's SQL Editor, run each file in `supabase/migrations` once, oldest first: `20261223000000_accounts.sql`, then `20261224000000_hiring.sql`. Do this before publishing an app that needs them.
+1. In the project's SQL Editor, run each file in `supabase/migrations` once, oldest first: `20261223000000_accounts.sql`, `20261224000000_hiring.sql`, then `20261225000000_live_walk.sql`. Do this before publishing an app that needs them.
 2. Switch on phone sign-in, with test numbers so no text messages are paid for. Use made-up numbers, never a real person's.
 3. Put the project URL and the **publishable** key in `.env` (see `.env.example`). Never use the secret key.
 4. Restart `npx expo start`.

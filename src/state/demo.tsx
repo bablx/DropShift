@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type PropsWithChildren } from 'react';
 
 import { WORKER_SKILLS } from '@/data/sample';
+import type { Place } from '@/lib/geo';
 import { totalPay } from '@/lib/rules';
 import { REAL } from '@/lib/supabase';
 import type { Gig, Person, StartTime } from '@/lib/types';
@@ -10,7 +11,10 @@ import type { Gig, Person, StartTime } from '@/lib/types';
 export type Shop = { name: string; address: string; rate: number };
 export type Draft = { skill: string; time: StartTime; hours: number };
 export type HireStage = 'coming' | 'code' | 'working' | 'pay' | 'confirming' | 'paid' | 'done';
-export type Hire = Draft & { person: Person; rate: number; stage: HireStage; hiredAt: number; startedAt: number; phone?: string };
+/** Where a real worker was last seen on the way, and when. Gone once they arrive. */
+export type Walk = Place & { seen: number };
+/** phone, at (the job's place) and walk come from the server. */
+export type Hire = Draft & { person: Person; rate: number; stage: HireStage; hiredAt: number; startedAt: number; phone?: string; at?: Place; walk?: Walk };
 
 /** dob (DD/MM/YYYY) is used by real accounts. The sample app only asks for an age, like the design. */
 export type Worker = { name: string; age: string; dob: string; skills: string[]; list: string[] };
@@ -40,11 +44,12 @@ function useDemoState() {
   const [offerSeen, setOfferSeen] = useState(false);
   const [notice, setNotice] = useState('');
   const [ownerNotice, setOwnerNotice] = useState('');
+  const [setOff, setSetOff] = useState(''); // the later job this worker has set off for
 
   /** Forget everything, so the next person on this phone never sees it. */
   const reset = useCallback(() => {
     setShop(SHOP); setDraft(DRAFT); setHire(null); setWorker(WORKER); setLive(true); setShift(null);
-    setEarned(EARNED); setDone(DONE); setOfferSeen(false); setNotice(''); setOwnerNotice('');
+    setEarned(EARNED); setDone(DONE); setOfferSeen(false); setNotice(''); setOwnerNotice(''); setSetOff('');
   }, []);
   /** Real hiring: what the server says replaces what is here. */
   const sync = useCallback((s: { hire: Hire | null; shift: Shift | null; earned: number; done: Record<string, number> }) => {
@@ -53,7 +58,7 @@ function useDemoState() {
 
   return useMemo(
     () => ({
-      shop, setShop, draft, setDraft, hire, reset, sync, ownerNotice, setOwnerNotice,
+      shop, setShop, draft, setDraft, hire, reset, sync, ownerNotice, setOwnerNotice, setOff, setSetOff,
       /** A hire only exists after the worker has said yes. */
       startHire: (person: Person, time: StartTime = draft.time) =>
         setHire({ ...draft, time, person, rate: shop.rate, stage: 'coming', hiredAt: Date.now(), startedAt: 0 }),
@@ -73,7 +78,7 @@ function useDemoState() {
         setShift({ ...shift, stage: 'paid' });
       },
     }),
-    [shop, draft, hire, worker, live, shift, earned, done, offerSeen, notice, ownerNotice, reset, sync],
+    [shop, draft, hire, worker, live, shift, earned, done, offerSeen, notice, ownerNotice, setOff, reset, sync],
   );
 }
 

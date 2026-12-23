@@ -5,6 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { KeepAwake } from '@/components/keep-awake';
 import { Txt } from '@/components/ui';
 import { GIGS } from '@/data/sample';
 import type { Place } from '@/lib/geo';
@@ -23,7 +24,7 @@ type OwnerJob = {
   id: string; skill: string; mode: 'nearest' | 'pick'; status: Status; start: string; hours: number; rate: number; total: number; km: number | null;
   accepted_at: string | null; started_at: string | null; cancelled_by: 'owner' | 'worker' | null; asked: number;
   asking: { name: string; km: number | null; expires_at: string } | null; last: { name: string; status: string } | null;
-  worker: ServerPerson | null; phone: string | null;
+  worker: ServerPerson | null; phone: string | null; lat: number; lng: number; walk: { lat: number; lng: number; at: string } | null;
 };
 type Shift = ServerGig & { status: Status; started_at: string | null; cancelled_by: string | null; code: string | null; phone: string | null };
 type Offer = ServerGig & { offer: string; expires_at: string };
@@ -38,7 +39,7 @@ export type LiveOffer = { id: string; gig: Gig; until: number };
 
 function useLiveState() {
   const { status, sides } = useAccount();
-  const { live, shift, hire, draft, sync, setNotice, setOwnerNotice } = useDemo();
+  const { live, shift, hire, draft, setOff, sync, setNotice, setOwnerNotice } = useDemo();
   const { me } = usePlace();
   const path = usePathname();
   const [search, setSearch] = useState<Search | null>(null);
@@ -55,7 +56,11 @@ function useLiveState() {
   // Location goes to the server only while a worker is live, on a worker screen and without a job.
   const working = !!shift && shift.stage !== 'paid';
   const onWorkerSide = path.startsWith('/worker') && path !== '/worker/signup';
-  const report = !sides.worker ? {} : live && onWorkerSide && !working && me ? { p_live: true, p_lat: me.latitude, p_lng: me.longitude } : { p_live: false };
+  const waiting = live && onWorkerSide && !working;
+  // With a job on, it goes only to the owner who hired them, and only while they walk over with the job screen open.
+  const walking = shift?.stage === 'going' && path === '/worker/shift' && (shift.gig.start === 'Right now' || setOff === shift.gig.id);
+  const spot = me && { p_lat: me.latitude, p_lng: me.longitude };
+  const report: [string, object] = walking && spot ? ['on_my_way', spot] : ['my_state', !sides.worker ? {} : waiting && spot ? { p_live: true, ...spot } : { p_live: false }];
   const now = useRef(report);
   useEffect(() => { now.current = report; });
 
@@ -93,7 +98,8 @@ function useLiveState() {
     const shiftStage = w?.shift && SHIFT[w.shift.status];
     sync({
       hire: o?.worker && hireStage
-        ? { skill: o.skill, time: o.start as StartTime, hours: o.hours, rate: o.rate, person: toPerson({ ...o.worker, km: o.km ?? 0.1 }), stage: hireStage, hiredAt: here(o.accepted_at), startedAt: here(o.started_at), phone: o.phone ? `+${o.phone}` : undefined }
+        ? { skill: o.skill, time: o.start as StartTime, hours: o.hours, rate: o.rate, person: toPerson({ ...o.worker, km: o.km ?? 0.1 }), stage: hireStage, hiredAt: here(o.accepted_at), startedAt: here(o.started_at), phone: o.phone ? `+${o.phone}` : undefined,
+          at: { latitude: o.lat, longitude: o.lng }, walk: o.walk ? { latitude: o.walk.lat, longitude: o.walk.lng, seen: here(o.walk.at) } : undefined }
         : null,
       shift: w?.shift && shiftStage
         ? { gig: toGig(w.shift), stage: shiftStage, startedAt: here(w.shift.started_at), code: w.shift.code ?? undefined, phone: w.shift.phone ? `+${w.shift.phone}` : undefined, sent: w.shift.status !== 'finished' }
@@ -115,7 +121,7 @@ function useLiveState() {
     const ask = async () => {
       if (AppState.currentState !== 'background') {
         const mine = turn.current;
-        const r = await attempt<unknown>(() => supabase!.rpc('my_state', now.current));
+        const r = await attempt<unknown>(() => supabase!.rpc(...now.current));
         if (stopped) return;
         misses = r.problem ? misses + 1 : 0;
         setOffline(misses > 2);
@@ -132,6 +138,10 @@ function useLiveState() {
     };
   }, [signedIn, show]);
 
+  const looking = search?.status === 'open' && !hire;
+  // The app only hears from the server while it is open, so the screen stays on when something is expected.
+  const awake = signedIn && (looking || walking || (waiting && !!sides.worker));
+
   return useMemo(() => {
     /** Tells the server what was tapped and shows the result at once. Gives back a problem, or ''. */
     const tell = async (what: string, args: Record<string, unknown>) => {
@@ -143,7 +153,7 @@ function useLiveState() {
       return r.problem;
     };
     return {
-      search, offer, gigs, offline,
+      search, offer, gigs, offline, looking, awake,
       /** Asks the closest person, or one chosen person. */
       post: (at: Place | null, skill = draft.skill, worker?: Person) =>
         tell('create_job', { p_skill: skill, p_starts: draft.time, p_hours: draft.hours, p_lat: at?.latitude ?? null, p_lng: at?.longitude ?? null, p_worker: worker?.id ?? null }),
@@ -155,9 +165,8 @@ function useLiveState() {
       claim: (id: string) => tell('claim_job', { p_job: id }),
       ownerStep: (step: 'start' | 'finish' | 'sent' | 'cancel' | 'close', code?: string) => tell('job_step', { p_job: ids.current.job, p_step: step, p_code: code ?? null }),
       workerStep: (step: 'arrive' | 'finish' | 'got_money' | 'cancel' | 'close') => tell('job_step', { p_job: ids.current.shift, p_step: step }),
-      looking: search?.status === 'open' && !hire,
     };
-  }, [search, offer, gigs, offline, draft, hire, show]);
+  }, [search, offer, gigs, offline, looking, awake, draft, show]);
 }
 
 const Ctx = createContext<ReturnType<typeof useLiveState> | null>(null);
@@ -168,6 +177,7 @@ export function LiveProvider({ children }: PropsWithChildren) {
   return (
     <Ctx.Provider value={value}>
       {children}
+      {value.awake && <KeepAwake />}
       {value.offline && (
         <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 8, alignItems: 'center' }}>
           <View style={{ backgroundColor: C.ink, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 8 }}><Txt accessibilityRole="alert" f="semi" size={15} color={C.white}>No connection. Trying again…</Txt></View>
