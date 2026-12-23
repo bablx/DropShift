@@ -2,6 +2,10 @@
 
 Step 1 of 6: a clickable app with sample data. No accounts, no internet services, no real money.
 
+## Try it now
+
+**https://bablx.github.io/DropShift/** works in any phone or computer browser. Login code `123456`, start code `4172`.
+
 ## Open the app
 
 1. In this folder, run `npx expo start`. Keep that window open.
