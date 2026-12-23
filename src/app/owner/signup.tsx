@@ -47,7 +47,7 @@ export default function OwnerSignup() {
         <BoardArt width={width} />
         <View style={{ position: 'absolute', left: 37 * k, right: 37 * k, top: insets.top + 79 * k, height: 92 * k, borderWidth: 3, borderColor: C.ink, borderRadius: 13, backgroundColor: C.white, padding: 5 }}>
           <View style={{ flex: 1, backgroundColor: C.pink, borderRadius: 6, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 }}>
-            <Txt f="heavy" size={27} lh={1.2} color={C.white} numberOfLines={1} adjustsFontSizeToFit>{shop.name.trim() || shop.home ? 'Your name' : 'Your business name'}</Txt>
+            <Txt f="heavy" size={27} lh={1.2} color={C.white} numberOfLines={1} adjustsFontSizeToFit>{shop.name.trim() || (shop.home ? 'Your name' : 'Your business name')}</Txt>
             <Txt size={15} color={C.white}>Pays ₹{shop.rate} an hour</Txt>
           </View>
         </View>
