@@ -109,7 +109,7 @@ function TrackHire({ hire }: { hire: Hire }) {
       <View style={{ flex: 1, minHeight: 220, overflow: 'hidden' }}>
         {HAS_MAP && door && from ? (
           <RealMap label={`Map showing ${name} and your shop`} bottom={34} region={regionFor(from, door)} line={!REAL && stage === 'coming' ? [between(from, door, progress), door] : undefined}
-            pins={[{ id: 'shop', at: door, art: <ShopDot size={48} /> }, ...(!REAL && stage === 'coming' ? [{ id: 'worker', at: between(from, door, progress), art: <MapFace look={p.look} size={64} /> }] : [])]} />
+            pins={[{ id: 'shop', at: door, art: <ShopDot size={56} /> }, ...(!REAL && stage === 'coming' ? [{ id: 'worker', at: between(from, door, progress), art: <MapFace look={p.look} size={64} /> }] : [])]} />
         ) : <View style={{ position: 'absolute', left: 0, top: 0, marginTop: insets.top }}><PinkMap width={width} look={p.look} name={name} progress={progress} /></View>}
         <RoundBtn label="Back" bg={C.white} onPress={home} style={{ position: 'absolute', left: 16, top: insets.top + 16 }}><Icon name="back" /></RoundBtn>
       </View>

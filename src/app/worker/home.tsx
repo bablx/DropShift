@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icons';
 import { DarkMap, MeDot } from '@/components/maps';
 import { HAS_MAP, RealMap } from '@/components/real-map';
+import { JobBadge, SkillArt } from '@/components/skill-art';
 import { Btn, Heading, Press, Txt } from '@/components/ui';
 import { GIGS } from '@/data/sample';
 import { metresBetween, regionAt } from '@/lib/geo';
@@ -88,16 +89,7 @@ export default function WorkerHome() {
   const bubble = (g: Gig, z = 1) => {
     const size = bubbleSize(g.pay) * k * z;
     const on = g.id === gig.id;
-    return {
-      size, on, label: `${g.job}, ${g.pay} rupees`,
-      look: { width: size, height: size, borderRadius: size / 2, backgroundColor: g.bg, borderWidth: on ? Math.max(3, 6 * z) : 0, borderColor: g.bg === C.white ? C.pink : C.white, alignItems: 'center', justifyContent: 'center' } as const,
-      words: (
-        <>
-          <Txt f="heavy" size={Math.max(11, (g.pay >= 500 ? 27 : 22) * k * z)} lh={1.1} color={g.fg} maxFontSizeMultiplier={1}>{rupees(g.pay)}</Txt>
-          {z >= 0.8 && <Txt f="semi" size={Math.max(12, 14 * k)} lh={1.2} color={g.fg} maxFontSizeMultiplier={1}>{g.tag}</Txt>}
-        </>
-      ),
-    };
+    return { size, on, label: `${g.job}, ${g.pay} rupees`, art: <JobBadge skill={g.skill} pay={g.pay} color={g.bg} on={on} size={size} /> };
   };
 
   const panelBg = busy ? C.yellow : !live ? C.chip : !found ? C.softPink : gig.bg === C.pink ? C.softPink : gig.bg;
@@ -119,7 +111,7 @@ export default function WorkerHome() {
                     { id: 'me', at: me, art: <MeDot color={C.pink} />, label: 'You are here' },
                     ...(busy ? [] : gigs.map((g) => {
                       const b = bubble(g, scale);
-                      return { id: g.id, at: gigPlace(g, base), label: b.label, top: b.on, onPress: () => setPicked(g.id), art: <View style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><View style={b.look}>{b.words}</View></View> };
+                      return { id: g.id, at: gigPlace(g, base), label: b.label, top: b.on, onPress: () => setPicked(g.id), art: <View style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>{b.art}</View> };
                     })),
                   ]}
                 />
@@ -134,7 +126,7 @@ export default function WorkerHome() {
             </View>}
             {!real && live && !busy && gigs.map((g) => {
               const b = bubble(g);
-              return <Press key={g.id} aria-pressed={b.on} accessibilityState={{ selected: b.on }} accessibilityLabel={b.label} onPress={() => setPicked(g.id)} style={[at(g.x, g.y, b.size), b.look]}>{b.words}</Press>;
+              return <Press key={g.id} aria-pressed={b.on} accessibilityState={{ selected: b.on }} accessibilityLabel={b.label} onPress={() => setPicked(g.id)} style={[at(g.x, g.y, b.size), { alignItems: 'center' }]}>{b.art}</Press>;
             })}
           </>
         )}
@@ -156,9 +148,12 @@ export default function WorkerHome() {
       </View>
 
       <View style={{ minHeight: 290 + insets.bottom, marginTop: -30, backgroundColor: panelBg, borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingHorizontal: 24, paddingTop: 22, paddingBottom: insets.bottom + 24, justifyContent: 'space-between', gap: 14 }}>
-        <View style={{ gap: 2 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <View style={{ flex: 1, gap: 2 }}>
           <Heading size={32} color={fg}>{busy ? 'You have a job on' : !live ? 'Taking a break' : found ? gig.job : 'Looking for work'}</Heading>
           <Txt size={18} color={fg}>{busy ? `${shift.gig.job}, ${shift.gig.shop}` : !live ? 'Nobody can send you work until you go live.' : found ? `${gig.shop}, ${near.walk} min walk` : 'Keep this screen open. Jobs within 3 km show up here by themselves.'}</Txt>
+        </View>
+        {(busy || (live && found)) && <SkillArt skill={busy ? shift.gig.skill : gig.skill} size={60} />}
         </View>
         {live && !busy && found && (
           <View style={{ flexDirection: 'row', gap: 10 }}>

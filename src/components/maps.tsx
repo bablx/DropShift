@@ -6,6 +6,7 @@ import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
 import type { Look } from '@/lib/types';
 import { C } from '@/theme';
+import { Shapes } from './skill-art';
 import { MapFace } from './people';
 
 // The walking route, as points on the 390-wide drawing.
@@ -34,8 +35,8 @@ export function PinkMap({ width, look, name, progress }: { width: number; look: 
           <Path d="M20 -10L40 530M150 100L170 420M300 80L320 380M-10 190L400 130M-10 355L400 285" strokeWidth={9} />
         </G>
         <Path d="M118 418L107 251L245 227L233 91" fill="none" stroke={C.pink} strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" />
-        <Path d="M233 104c-24-28-30-38-30-52a30 30 0 0 1 60 0c0 14-6 24-30 52z" fill={C.ink} />
-        <Path d="M219 44h28l3 10h-34zM221 56h24v12h-24z" fill={C.yellow} />
+        <Path d="M233 104c-24-28-30-38-30-52a30 30 0 0 1 60 0c0 14-6 24-30 52z" fill={C.yellow} stroke={C.white} strokeWidth={5} />
+        <G transform="translate(214 31) scale(0.8)"><Shapes skill="Shop helper" /></G>
       </Svg>
       <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, walker]}><MapFace look={look} /></Animated.View>
     </View>
@@ -64,8 +65,9 @@ export const RouteMap = ({ shop }: { shop: string }) => (
       <Path d="M50 94L200 77L193 14" fill="none" stroke={C.pink} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" />
       <Circle cx={50} cy={94} r={14} fill={C.white} />
       <Circle cx={50} cy={94} r={8} fill={C.blue} />
-      <Circle cx={193} cy={24} r={17} fill={C.ink} />
-      <Path d="M184 19h18l2 6h-22zM186 26h14v7h-14z" fill={C.yellow} />
+      <Circle cx={193} cy={26} r={21} fill={C.white} />
+      <Circle cx={193} cy={26} r={18} fill={C.yellow} />
+      <G transform="translate(180 13) scale(0.54)"><Shapes skill="Shop helper" /></G>
     </Svg>
   </View>
 );
@@ -77,10 +79,11 @@ export const MeDot = ({ color = C.blue }: { color?: string }) => (
   </View>
 );
 
-/** Dark round shop marker. */
-export const ShopDot = ({ size = 38 }: { size?: number }) => (
+/** Bright round shop marker. */
+export const ShopDot = ({ size = 46 }: { size?: number }) => (
   <Svg width={size} height={size} viewBox="0 0 34 34">
-    <Circle cx={17} cy={17} r={17} fill={C.ink} />
-    <Path d="M8 12h18l2 6H6zM10 19h14v7H10z" fill={C.yellow} />
+    <Circle cx={17} cy={17} r={17} fill={C.white} />
+    <Circle cx={17} cy={17} r={14.8} fill={C.yellow} />
+    <G transform="translate(6.2 5.8) scale(0.45)"><Shapes skill="Shop helper" /></G>
   </Svg>
 );

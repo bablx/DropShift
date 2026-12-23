@@ -16,7 +16,7 @@ const LOOKS: Look[] = [
   { ...FACE, bg: '#ff9cc4', halo: '#ffb8d5', apron: '#2447d8', pocket: '#1a34a8', hatColor: '#ffd02b', hatColor2: '#f2b20c' },
   { ...FACE, bg: '#ff8a3d', halo: '#ffa65c', apron: '#21061a', pocket: '#4b2540', hatColor: '#21061a', hatColor2: '#4b2540' },
 ];
-const BUBBLES = [['#d40f66', '#ffffff'], ['#ffd02b', '#21061a'], ['#6f8bff', '#21061a'], ['#ff9cc4', '#21061a'], ['#ffffff', '#21061a']];
+const BUBBLES = [['#d40f66', '#ffffff'], ['#ffd02b', '#21061a'], ['#6f8bff', '#21061a'], ['#ff9cc4', '#21061a'], ['#ff8a3d', '#21061a']];
 
 export function toPerson(p: ServerPerson & { km: number }): Person {
   return {
@@ -27,7 +27,7 @@ export function toPerson(p: ServerPerson & { km: number }): Person {
 }
 
 export function toGig(g: ServerGig): Gig {
-  const [bg, fg] = BUBBLES[pick(g.id, BUBBLES.length)];
+  const [bg, fg] = BUBBLES[pick(g.skill, BUBBLES.length)];
   // x, y, km and walk are only used by the drawn map and before the phone knows where it is.
   return { id: g.id, tag: g.skill, skill: g.skill, job: g.skill, shop: g.shop, address: g.address, pay: g.pay, hours: g.hours, start: g.start, at: { latitude: g.lat, longitude: g.lng }, km: 1, walk: walkMinutes(1), x: 196, y: 200, bg, fg };
 }
