@@ -1,12 +1,12 @@
 # DropShift: odd jobs app
 
-Step 2 of 6: real sign-up and login are built. Jobs, hiring and payments are still samples.
+Steps 1 to 5 of 6 are built: sign-up, hiring, the live map, UPI payment, ratings and reports. Step 6, a small real trial, is next.
 
 Without server keys the app runs as the sample app, with no accounts and no internet services.
 
 ## Try it now
 
-**https://bablx.github.io/DropShift/** works in any phone or computer browser. Login code `123456`, start code `4172`.
+**https://bablx.github.io/DropShift/** is the sample version, with made-up people and no real money. It works in any phone or computer browser. Type any mobile number that starts with 6 to 9. Login code `123456`, start code `4172`.
 
 ## Open the app
 
