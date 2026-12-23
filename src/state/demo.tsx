@@ -8,13 +8,14 @@ import { totalPay } from '@/lib/rules';
 import { REAL } from '@/lib/supabase';
 import type { Gig, Person, StartTime } from '@/lib/types';
 
-export type Shop = { name: string; address: string; rate: number };
+/** Whoever is hiring: a business or someone's home. */
+export type Shop = { name: string; address: string; rate: number; home?: boolean };
 export type Draft = { skill: string; time: StartTime; hours: number };
 export type HireStage = 'coming' | 'code' | 'working' | 'pay' | 'confirming' | 'paid' | 'done';
 /** Where a real worker was last seen on the way, and when. Gone once they arrive. */
 export type Walk = Place & { seen: number };
 /** phone, at (the job's place), walk, upi and score come from the server. */
-export type Hire = Draft & { person: Person; rate: number; stage: HireStage; hiredAt: number; startedAt: number; phone?: string; at?: Place; walk?: Walk; upi?: string; score?: number };
+export type Hire = Draft & { person: Person; rate: number; stage: HireStage; hiredAt: number; startedAt: number; phone?: string; at?: Place; walk?: Walk; upi?: string; score?: number; fee?: number };
 
 /** dob (DD/MM/YYYY) is used by real accounts. The sample app only asks for an age, like the design. */
 export type Worker = { name: string; age: string; dob: string; skills: string[]; list: string[] };
@@ -94,5 +95,6 @@ export function useDemo() {
   return v;
 }
 
+/** What the worker gets. A service fee, if there ever is one, is separate. */
 export const hireTotal = (h: Hire) => totalPay(h.hours, h.rate);
 export const isActive = (h: Hire | null): h is Hire => !!h && h.stage !== 'paid' && h.stage !== 'done';

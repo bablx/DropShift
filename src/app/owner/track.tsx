@@ -122,8 +122,8 @@ function TrackHire({ hire }: { hire: Hire }) {
     <Screen bg={C.mapPink} edge>
       <View style={{ flex: 1, minHeight: 220, overflow: 'hidden' }}>
         {HAS_MAP && door && from ? (
-          <RealMap label={`Map showing ${name} and your shop`} bottom={34} region={regionFor(from, door)} line={who ? [who, door] : undefined}
-            pins={[{ id: 'shop', at: door, art: <ShopDot size={56} /> }, ...(who ? [{ id: 'worker', at: who, art: <MapFace look={p.look} size={64} /> }] : [])]} />
+          <RealMap label={`Map showing ${name} and your place`} bottom={34} region={regionFor(from, door)} line={who ? [who, door] : undefined}
+            pins={[{ id: 'shop', at: door, art: <ShopDot size={56} home={shop.home} /> }, ...(who ? [{ id: 'worker', at: who, art: <MapFace look={p.look} size={64} /> }] : [])]} />
         ) : <View style={{ position: 'absolute', left: 0, top: 0, marginTop: insets.top }}><PinkMap width={width} look={p.look} name={name} progress={progress} /></View>}
         <RoundBtn label="Back" bg={C.white} onPress={home} style={{ position: 'absolute', left: 16, top: insets.top + 16 }}><Icon name="back" /></RoundBtn>
       </View>
@@ -158,6 +158,7 @@ function TrackHire({ hire }: { hire: Hire }) {
               <Txt>{plural(hire.hours, 'hour')} at ₹{hire.rate}</Txt>
               <Txt f="heavy" size={44} lh={1.15}>{total}</Txt>
             </View>
+            {!!hire.fee && <Txt size={16}>This is {name}’s pay. The {rupees(hire.fee)} service fee is separate.</Txt>}
             <Dashes />
           </View>
         )}

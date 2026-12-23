@@ -155,7 +155,7 @@ export default function WorkerHome() {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
         <View style={{ flex: 1, gap: 2 }}>
           <Heading size={32} color={fg}>{busy ? 'You have a job on' : !live ? 'Taking a break' : found ? gig.job : 'Looking for work'}</Heading>
-          <Txt size={18} color={fg}>{busy ? `${shift.gig.job}, ${shift.gig.shop}` : !live ? 'Nobody can send you work until you go live.' : found ? `${gig.shop}, ${near.walk} min walk` : 'Keep this screen open. Jobs within 3 km show up here by themselves.'}</Txt>
+          <Txt size={18} color={fg}>{busy ? `${shift.gig.job}, ${shift.gig.shop}` : !live ? 'Nobody can send you work until you go live.' : found ? `${gig.shop}${gig.home ? ' (home)' : ''}, ${near.walk} min walk` : 'Keep this screen open. Jobs within 3 km show up here by themselves.'}</Txt>
         </View>
         {(busy || (live && found)) && <SkillArt skill={busy ? shift.gig.skill : gig.skill} size={60} />}
         </View>

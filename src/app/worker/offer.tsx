@@ -50,7 +50,7 @@ export default function Offer() {
   useEffect(() => {
     // It also closes when the shop cancels.
     if (left === 0) leave('Time ran out, so that job went to someone else.');
-    else if (REAL && asked && offer?.id !== asked.id) leave(left > 2 ? 'The shop cancelled that job.' : 'Time ran out, so that job went to someone else.');
+    else if (REAL && asked && offer?.id !== asked.id) leave(left > 2 ? `${gig?.shop} cancelled that job.` : 'Time ran out, so that job went to someone else.');
   });
 
   if (!gig) return <Leave to="/worker/home" />;
@@ -58,7 +58,7 @@ export default function Offer() {
   return (
     <Screen bg={C.pink} light>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-        <Txt f="bold" size={22} lh={1.2} color={C.white} style={{ flex: 1, maxWidth: 240 }}>A shop near you needs help</Txt>
+        <Txt f="bold" size={22} lh={1.2} color={C.white} style={{ flex: 1, maxWidth: 240 }}>{gig.home ? 'Someone near you needs help at home' : 'A shop near you needs help'}</Txt>
         <View accessible accessibilityLabel={`${left} seconds left`} style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: C.ink, alignItems: 'center', justifyContent: 'center' }}><Txt f="heavy" size={28} lh={1.2} color={C.yellow}>{left}</Txt></View>
       </View>
       <View>

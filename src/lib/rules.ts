@@ -17,6 +17,8 @@ export function rupees(n: number): string {
 export const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 export const walkMinutes = (km: number) => Math.max(1, Math.round(km * 12));
 export const totalPay = (hours: number, rate: number) => hours * rate;
+/** What the owner pays on top of the worker's pay. The percentage comes from the server and is 0 for now. */
+export const serviceFee = (pay: number, percent: number) => Math.round((pay * percent) / 100);
 export const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();

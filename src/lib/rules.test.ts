@@ -24,6 +24,11 @@ test('age groups cover everyone exactly once', () => {
   const n = (['18 to 25', '26 to 40', 'Over 40'] as const).map((age) => r.findPeople(PEOPLE, { ...base, age }).length);
   assert.equal(n[0] + n[1] + n[2], PEOPLE.length);
 });
+test('a service fee is added on top and never taken from the worker', () => {
+  assert.equal(r.serviceFee(900, 0), 0);
+  assert.equal(r.serviceFee(900, 5), 45);
+  assert.equal(r.serviceFee(900, 2.5), 23);
+});
 test('nearest moves to the next closest and then runs out', () => {
   const asked: (typeof PEOPLE)[number]['id'][] = [];
   const names: string[] = [];

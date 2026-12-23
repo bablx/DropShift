@@ -33,7 +33,7 @@ export function UpiBox() {
   };
   return (
     <View style={{ gap: 10, borderRadius: 20, backgroundColor: C.chip, padding: 16 }}>
-      <Field dark label="Your UPI ID, so shops can pay you" placeholder="name@bank" value={typed} error={!!problem} onChangeText={(t) => { setTyped(t); setProblem(''); }} maxLength={140} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" />
+      <Field dark label="Your UPI ID, so you can be paid" placeholder="name@bank" value={typed} error={!!problem} onChangeText={(t) => { setTyped(t); setProblem(''); }} maxLength={140} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" />
       {!!problem && <Txt accessibilityRole="alert" f="semi" size={15} color={C.softPink}>{problem}</Txt>}
       <Btn label={busy ? 'Saving…' : 'Save'} height={50} size={18} bg={C.yellow} fg={C.ink} disabled={busy || !typed.trim()} onPress={save} />
     </View>

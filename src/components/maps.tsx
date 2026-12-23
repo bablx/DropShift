@@ -25,7 +25,7 @@ export function PinkMap({ width, look, name, progress }: { width: number; look: 
     transform: [{ translateX: interpolate(p.get(), AT, X) * k - 38 }, { translateY: interpolate(p.get(), AT, Y) * k - 38 }],
   }));
   return (
-    <View accessible accessibilityLabel={`Map showing ${name} and your shop`} style={{ width, height: 520 * k }}>
+    <View accessible accessibilityLabel={`Map showing ${name} and your place`} style={{ width, height: 520 * k }}>
       <Svg width={width} height={520 * k} viewBox="0 0 390 520">
         <Rect width={390} height={520} fill={C.mapPink} />
         <Path d="M-10 330C80 300 120 380 210 350s120-90 200-70v250H-10z" fill="#ffc7dc" />
@@ -57,7 +57,7 @@ export const DarkMap = ({ width, height }: { width: number; height: number }) =>
 );
 
 /** Small route picture on a job card. */
-export const RouteMap = ({ shop }: { shop: string }) => (
+export const RouteMap = ({ shop, home }: { shop: string; home?: boolean }) => (
   <View accessible accessibilityLabel={`Route from you to ${shop}`} style={{ width: '100%', aspectRatio: 342 / 136 }}>
     <Svg width="100%" height="100%" viewBox="0 0 342 136">
       <Rect width={342} height={136} fill={C.mapPink} />
@@ -67,7 +67,7 @@ export const RouteMap = ({ shop }: { shop: string }) => (
       <Circle cx={50} cy={94} r={8} fill={C.blue} />
       <Circle cx={193} cy={26} r={21} fill={C.white} />
       <Circle cx={193} cy={26} r={18} fill={C.yellow} />
-      <G transform="translate(180 13) scale(0.54)"><Shapes skill="Shop helper" /></G>
+      <G transform="translate(180 13) scale(0.54)"><Shapes skill={home ? 'A home' : 'Shop helper'} /></G>
     </Svg>
   </View>
 );
@@ -80,10 +80,10 @@ export const MeDot = ({ color = C.blue }: { color?: string }) => (
 );
 
 /** Bright round shop marker. */
-export const ShopDot = ({ size = 46 }: { size?: number }) => (
+export const ShopDot = ({ size = 46, home }: { size?: number; home?: boolean }) => (
   <Svg width={size} height={size} viewBox="0 0 34 34">
     <Circle cx={17} cy={17} r={17} fill={C.white} />
     <Circle cx={17} cy={17} r={14.8} fill={C.yellow} />
-    <G transform="translate(6.2 5.8) scale(0.45)"><Shapes skill="Shop helper" /></G>
+    <G transform="translate(6.2 5.8) scale(0.45)"><Shapes skill={home ? 'A home' : 'Shop helper'} /></G>
   </Svg>
 );

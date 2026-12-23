@@ -11,13 +11,15 @@ const WORDS: Record<string, string> = {
   already_busy: 'You already have a job on.',
   already_hiring: 'You already have a job open. Finish or cancel it first.',
   not_free: 'They just got busy. Pick someone else.',
-  no_place: 'Turn on location so we can find people near your shop.',
-  no_shop: 'Set up your shop first.',
+  no_place: 'Turn on location so we can find people near you.',
+  no_shop: 'Fill in who’s hiring first.',
   go_live_first: 'Go live first, then try again.',
   wrong_code: 'That code doesn’t match. Check their phone and try again.',
   too_late: 'That just changed. Take another look.',
   bad_upi: 'A UPI ID looks like name@bank. You can find it in your UPI app.',
   too_many: 'You’ve sent a lot of reports today. Try again tomorrow.',
+  price_changed: 'The price just changed. Check it, then try again.',
+  finish_first: 'Finish or cancel your current job first. If a shift is over, settle the payment.',
   not_signed_in: 'Your login has ended. Please sign in again.',
 };
 

@@ -37,7 +37,7 @@ before(async () => {
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     alter default privileges in schema public grant all on tables to anon, authenticated;
     alter default privileges in schema public grant all on functions to anon, authenticated;`);
-  for (const f of ['20261223000000_accounts', '20261224000000_hiring', '20261225000000_live_walk', '20261226000000_pay_and_trust'])
+  for (const f of ['20261223000000_accounts', '20261224000000_hiring', '20261225000000_live_walk', '20261226000000_pay_and_trust', '20261227000000_everyone_hires'])
     await db.exec(readFileSync(new URL(`./migrations/${f}.sql`, import.meta.url), 'utf8'));
   for (const n of [1, 2, 3, 4]) await db.query('insert into auth.users values ($1, $2)', [id(n), `91900000000${n}`]);
   for (const s of [SHOP, SHOP2]) await as(s, `select public.save_shop('Shop', '1 Road', 150) r`);

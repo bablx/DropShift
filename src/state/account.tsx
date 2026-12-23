@@ -96,7 +96,7 @@ function useAccountState() {
 
     saveShop: async (shop: Shop) => {
       if (!supabase) { setShop(shop); return ''; }
-      const r = await attempt(() => supabase!.rpc('save_shop', { shop_name: shop.name, address: shop.address, hourly_rate: shop.rate }));
+      const r = await attempt(() => supabase!.rpc('save_shop', { shop_name: shop.name, address: shop.address, hourly_rate: shop.rate, kind: shop.home ? 'home' : 'business' }));
       if (!r.problem) show(r.data as Saved);
       return r.problem;
     },
@@ -107,6 +107,15 @@ function useAccountState() {
       const r = await attempt(() => supabase!.rpc('save_worker', { name: worker.name, date_of_birth: dobIso, skills: worker.skills }));
       if (!r.problem) show(r.data as Saved);
       return r.problem;
+    },
+
+    /** Removes the account for good. The server refuses while a job is on. */
+    deleteAccount: async () => {
+      const { problem } = await attempt(() => supabase!.rpc('delete_account'));
+      if (problem) return problem;
+      await supabase!.auth.signOut({ scope: 'local' }).catch(() => {});
+      clear();
+      return '';
     },
 
     /** Signs out this phone only. It works without internet too. */

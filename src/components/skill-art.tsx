@@ -11,6 +11,8 @@ const dot = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0
 // Sticker pictures on a 48 x 48 square: [shape, colour], back to front. Every shape gets a dark outline.
 const ART: Record<string, [string, string][]> = {
   'shop helper': [['M9 20h30v21H9z', W], ['M26 28h8v13h-8z', Y], ['M14 27h7v7h-7z', B], ['M9 8h30l5 12H4z', P], ['M19 8l-3 12M29 8l3 12', N]],
+  // Not a skill: the map pin for a home.
+  'a home': [['M10 21h28v21H10z', W], ['M20 29h8v13h-8z', B], ['M32 7h5v9h-5z', Y], ['M24 5L4 23h40z', P]],
   tailoring: [['M15 13h18v22H15z', P], ['M15 19l18 4M15 26l18 4', N], ['M11 6h26v7H11z', Y], ['M11 35h26v7H11z', Y]],
   painting: [['M36 14h6v11H24v6', N], ['M7 7h29v13H7z', P], ['M20 30h8v13h-8z', Y]],
   wiring: [['M24 4a13 13 0 0 0-7 24v5h14v-5a13 13 0 0 0-7-24z', Y], ['M18 33h12v9H18z', W], ['M26 11l-6 8h8l-6 8', N]],

@@ -75,10 +75,10 @@ Names, shops, prices, shift counts and streaks in the designs are made up. Use t
 
 ## Open decisions (ask the project owner)
 
-1. **Business model:** commission per job, monthly plan for shops, or free at first?
-2. **Who can hire:** only businesses, or homes too? The worker map shows some home jobs (dog walking, tutoring).
+1. **Business model (decided):** free for everyone at launch. Later the owner pays a small service fee per completed hire, on top of the worker's pay. Workers always keep 100%. A monthly plan for shops may follow. Ask before choosing a payment provider.
+2. **Who can hire (decided):** anyone, for any part-time job, homes included.
 3. **Gender filter:** requested by the owner and shown in the design. India's Code on Wages, 2019 bars gender discrimination in recruitment, so this needs legal advice before launch. An alternative is letting workers choose who they work for. Keep it to demo mode until decided. Get the age filter checked too.
 4. **ID checks:** the design says "ID checked". Don't show that until a real check exists.
 5. **Name:** the project owner chose "DropShift". Check that it is available before launch.
-6. **Launch area:** which city or neighbourhood first?
+6. **Launch area (decided):** all of India.
 7. **Languages:** English only, or Hindi and others at launch?

@@ -8,7 +8,7 @@ import { PastJobs } from '@/components/past-jobs';
 import { Screen } from '@/components/screen';
 import { Btn, Chip, Dashes, Field, Heading, LinkBtn, Press, Stepper, Txt, Wrap } from '@/components/ui';
 import { SKILLS } from '@/data/sample';
-import { clamp, plural, rupees, searchSkills, totalPay } from '@/lib/rules';
+import { clamp, plural, rupees, searchSkills } from '@/lib/rules';
 import { REAL } from '@/lib/supabase';
 import type { StartTime } from '@/lib/types';
 import { isActive, useDemo } from '@/state/demo';
@@ -20,7 +20,7 @@ const TIMES: StartTime[] = ['Right now', 'Tonight', 'Tomorrow'];
 
 export default function PostJob() {
   const { shop, draft, setDraft, hire, ownerNotice, setOwnerNotice } = useDemo();
-  const { post, looking } = useLive();
+  const { post, looking, price } = useLive();
   const [busy, setBusy] = useState(false);
   const turnOn = useFollowMe(REAL && !hire); // real jobs start from where this phone is
   const { me, status } = usePlace();
@@ -39,7 +39,7 @@ export default function PostJob() {
     const skill = q ? SKILLS.find((s) => s.toLowerCase() === q.toLowerCase()) ?? q.slice(0, 22) : draft.skill;
     if (q) pick(skill);
     setOwnerNotice('');
-    if (REAL && !me) { setOwnerNotice(status === 'finding' ? 'Still finding where you are. Try again in a moment.' : 'Turn on location so we can find people near your shop.'); return void turnOn(); }
+    if (REAL && !me) { setOwnerNotice(status === 'finding' ? 'Still finding where you are. Try again in a moment.' : 'Turn on location so we can find people near you.'); return void turnOn(); }
     if (REAL && to !== '/owner/swipe') {
       setBusy(true);
       const problem = await post(me, skill);
@@ -53,7 +53,7 @@ export default function PostJob() {
     <Screen bg={C.white} light edge>
       <View style={{ backgroundColor: C.pink, paddingTop: insets.top + 14, paddingHorizontal: 24, paddingBottom: 18, gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Press accessibilityLabel="Edit my shop" onPress={() => router.push('/owner/signup')} style={{ flex: 1, minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Press accessibilityLabel="Edit who’s hiring" onPress={() => router.push('/owner/signup')} style={{ flex: 1, minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Icon name="pin" size={18} color={C.yellow} />
             <Txt f="semi" size={16} color={C.white} numberOfLines={1} style={{ flex: 1 }}>{shop.name}, {shop.address.replace(/^\d+\w*,\s*/, '')}</Txt>
           </Press>
@@ -93,8 +93,11 @@ export default function PostJob() {
         <View style={{ gap: 12 }}>
           <Dashes />
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Txt f="semi">You pay after the shift</Txt>
-            <Txt f="heavy" size={34} lh={1.15}>{rupees(totalPay(draft.hours, shop.rate))}</Txt>
+            <View style={{ flexShrink: 1 }}>
+              <Txt f="semi">You pay after the shift</Txt>
+              <Txt size={15} color={C.muted}>{price.fee ? `${rupees(price.pay)} to the worker + ${rupees(price.fee)} service fee` : 'All of it goes to the worker'}</Txt>
+            </View>
+            <Txt f="heavy" size={34} lh={1.15}>{rupees(price.total)}</Txt>
           </View>
         </View>
         {!!ownerNotice && <Txt accessibilityRole="alert" f="semi" size={16} color={C.pinkText}>{ownerNotice}</Txt>}

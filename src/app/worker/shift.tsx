@@ -77,7 +77,7 @@ function Going({ shift: { gig, phone } }: { shift: Shift }) {
       <View style={{ gap: 6 }}>
         <Btn label={ready ? 'I’ve arrived' : 'I’m on my way'} height={72} size={22} bg={C.ink} disabled={busy} onPress={ready ? arrive : () => setSetOff(gig.id)} style={{ borderRadius: 24 }} />
         {!!problem && <Txt accessibilityRole="alert" f="semi" size={16} center>{problem}</Txt>}
-        {REAL && !!phone && <LinkBtn label="Call the shop" size={17} onPress={() => Linking.openURL(`tel:${phone}`).catch(() => {})} />}
+        {REAL && !!phone && <LinkBtn label={`Call ${gig.shop}`} size={17} onPress={() => Linking.openURL(`tel:${phone}`).catch(() => {})} />}
         <LinkBtn label="I can’t make it" size={17} onPress={cancel} />
         {REAL && <LinkBtn label="Report a problem" onPress={() => setReport(true)} />}
       </View>

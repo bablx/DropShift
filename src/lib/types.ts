@@ -12,6 +12,7 @@ export type Person = {
 export type Gig = {
   id: string; tag: string; skill: string; job: string; shop: string; address: string; pay: number; hours: number;
   walk: number; km: number; start: string; x: number; y: number; bg: string; fg: string;
+  home?: boolean; // someone's home, not a business
   at?: { latitude: number; longitude: number }; // real jobs have a real place
 };
 

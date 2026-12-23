@@ -2,7 +2,7 @@
 import { plural, walkMinutes } from './rules.ts';
 import type { Gig, Look, Person } from './types.ts';
 
-export type ServerGig = { id: string; skill: string; shop: string; address: string; pay: number; hours: number; start: string; lat: number; lng: number };
+export type ServerGig = { id: string; skill: string; shop: string; address: string; pay: number; hours: number; start: string; lat: number; lng: number; home?: boolean };
 export type ServerPerson = { id: string; name: string; age: number; shifts: number; skills: string[]; rated: number; good: number };
 
 /** The same small number for the same id every time, so colours do not jump around. */
@@ -29,5 +29,5 @@ export function toPerson(p: ServerPerson & { km: number }): Person {
 export function toGig(g: ServerGig): Gig {
   const [bg, fg] = BUBBLES[pick(g.skill, BUBBLES.length)];
   // x, y, km and walk are only used by the drawn map and before the phone knows where it is.
-  return { id: g.id, tag: g.skill, skill: g.skill, job: g.skill, shop: g.shop, address: g.address, pay: g.pay, hours: g.hours, start: g.start, at: { latitude: g.lat, longitude: g.lng }, km: 1, walk: walkMinutes(1), x: 196, y: 200, bg, fg };
+  return { id: g.id, tag: g.skill, skill: g.skill, job: g.skill, shop: g.shop, address: g.address, home: g.home, pay: g.pay, hours: g.hours, start: g.start, at: { latitude: g.lat, longitude: g.lng }, km: 1, walk: walkMinutes(1), x: 196, y: 200, bg, fg };
 }

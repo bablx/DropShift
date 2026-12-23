@@ -8,7 +8,7 @@ import { Icon } from '@/components/icons';
 import { SwipeCard, type SwipeHandle } from '@/components/swipe-card';
 import { Btn, Chip, Heading, Press, RoundBtn, Sheet, Txt, Wrap } from '@/components/ui';
 import { PEOPLE } from '@/data/sample';
-import { ALL_SKILLS, findPeople, MAX_KM, plural, rupees, totalPay } from '@/lib/rules';
+import { ALL_SKILLS, findPeople, MAX_KM, plural, rupees } from '@/lib/rules';
 import { REAL } from '@/lib/supabase';
 import type { Filters, Person } from '@/lib/types';
 import { useDemo } from '@/state/demo';
@@ -29,10 +29,10 @@ function Group<T extends string | number>({ title, options, value, onPick }: { t
 const same = <T extends string>(names: T[]) => names.map((n) => ({ label: n, value: n }));
 
 export default function Swipe() {
-  const { draft, shop } = useDemo();
+  const { draft } = useDemo();
   const insets = useSafeAreaInsets();
   const { me } = usePlace();
-  const { people, post } = useLive();
+  const { people, post, price } = useLive();
   const [list, setList] = useState<Person[] | null>(REAL ? null : PEOPLE);
   const [problem, setProblem] = useState('');
   const spot = useRef(me); // where the shop was when this screen opened
@@ -77,7 +77,7 @@ export default function Swipe() {
         <RoundBtn label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/owner/post'))}><Icon name="back" /></RoundBtn>
         <View style={{ flex: 1 }}>
           <Heading size={23} center>{list ? `${plural(left.length, 'person', 'people')} nearby` : 'Looking nearby…'}</Heading>
-          <Txt size={15} color={C.muted} center>{problem ? problem : nobodyHasIt && everyone.length && f.skill === ALL_SKILLS ? `Nobody lists ${draft.skill} yet. Showing everyone.` : `${draft.time}, ${plural(draft.hours, 'hour')}, ${rupees(totalPay(draft.hours, shop.rate))}`}</Txt>
+          <Txt size={15} color={C.muted} center>{problem ? problem : nobodyHasIt && everyone.length && f.skill === ALL_SKILLS ? `Nobody lists ${draft.skill} yet. Showing everyone.` : `${draft.time}, ${plural(draft.hours, 'hour')}, ${rupees(price.total)}`}</Txt>
         </View>
         <RoundBtn label="Filters" onPress={() => setOpen(true)} bg={changed ? C.yellow : C.palePink}><Icon name="filter" w={2.6} /></RoundBtn>
       </View>

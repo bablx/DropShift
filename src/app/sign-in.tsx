@@ -91,7 +91,7 @@ export default function SignIn() {
       )}
       {step === 'side' && (
         <View style={{ gap: 12 }}>
-          <Btn label="My shop" onPress={() => openShop(!REAL || sides.shop)} />
+          <Btn label="I’m hiring" onPress={() => openShop(!REAL || sides.shop)} />
           <Btn label="My work" onPress={() => openWork(!REAL || sides.worker)} bg={C.yellow} fg={C.ink} />
         </View>
       )}
