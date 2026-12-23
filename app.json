@@ -10,6 +10,7 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.dropshift.app",
       "adaptiveIcon": {
         "backgroundColor": "#ffd02b",
         "foregroundImage": "./assets/android-icon-foreground.png",

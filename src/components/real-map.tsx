@@ -1,13 +1,17 @@
 // The phone's own map: Apple Maps on iPhone, Google Maps on Android.
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import MapView, { Circle, Marker, Polyline } from 'react-native-maps';
 
 import { drawScale, sameView, zoomed, type Place, type Region } from '@/lib/geo';
 import { C } from '@/theme';
 import { RoundBtn, Txt } from './ui';
 
-export const HAS_MAP = true;
+// An installed Android app needs its own Google Maps key, and opening a map without one closes the app.
+// Until there is a key (then set this to true) that app shows the drawn map. Expo Go and iPhone need no key.
+const ANDROID_HAS_KEY = false;
+export const HAS_MAP = Platform.OS !== 'android' || ANDROID_HAS_KEY || Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 export type Pin = { id: string; at: Place; art: ReactNode; label?: string; top?: boolean; onPress?: () => void };
 export type RealMapProps = {
   region: Region; label: string; pins?: Pin[]; line?: [Place, Place]; dark?: boolean;
