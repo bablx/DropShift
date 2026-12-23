@@ -6,16 +6,26 @@ import { Icon } from '@/components/icons';
 import { SignupArt } from '@/components/people';
 import { Screen } from '@/components/screen';
 import { Btn, Chip, Field, Heading, RoundBtn, Tag, Txt, Wrap } from '@/components/ui';
-import { MIN_AGE, validAge } from '@/lib/rules';
+import { ageOn, dobToIso, indiaToday, MIN_AGE, typeDob, validAge } from '@/lib/rules';
+import { REAL } from '@/lib/supabase';
+import { useAccount } from '@/state/account';
 import { useDemo } from '@/state/demo';
 import { C } from '@/theme';
 
 export default function WorkerSignup() {
-  const { worker: w, setWorker, setLive, setOfferSeen } = useDemo();
+  const { worker: saved, setLive, setOfferSeen } = useDemo();
+  const { saveWorker } = useAccount();
+  // Changes stay on this screen until they are saved.
+  const [w, setWorker] = useState(saved);
+  const [busy, setBusy] = useState(false);
+  const [refused, setRefused] = useState('');
   const [own, setOwn] = useState('');
   const [tried, setTried] = useState(false);
-  const young = w.age.length === 2 && Number(w.age) < MIN_AGE;
-  const problem = !w.name.trim() ? 'Add your name first' : young ? 'You need to be 18 or over to work here' : !validAge(w.age) ? 'Add your age first' : !w.skills.length ? 'Pick at least one skill' : '';
+  // Real accounts give a date of birth, so the age stays right every year. The server checks it again.
+  const iso = REAL ? dobToIso(w.dob) : null;
+  const young = REAL ? !!iso && Number(w.age) < MIN_AGE : w.age.length === 2 && Number(w.age) < MIN_AGE;
+  const noAge = REAL ? !iso || Number(w.age) > 100 : !validAge(w.age);
+  const problem = !w.name.trim() ? 'Add your name first' : young ? 'You need to be 18 or over to work here' : noAge ? (REAL ? 'Add your date of birth, like 05/03/2001' : 'Add your age first') : !w.skills.length ? 'Pick at least one skill' : '';
   const warn = young || (tried && !!problem);
 
   const toggle = (n: string) => setWorker({ ...w, skills: w.skills.includes(n) ? w.skills.filter((s) => s !== n) : [...w.skills, n] });
@@ -27,8 +37,19 @@ export default function WorkerSignup() {
     setWorker({ ...w, list: w.list.includes(name) ? w.list : [name, ...w.list], skills: [name, ...w.skills.filter((s) => s !== name)] });
     setOwn('');
   };
-  const go = () => {
+  const setDob = (t: string) => {
+    const dob = typeDob(t);
+    const day = dobToIso(dob);
+    setWorker({ ...w, dob, age: day && day <= indiaToday() ? String(ageOn(day, indiaToday())) : '' });
+  };
+  const go = async () => {
     if (problem) return setTried(true);
+    if (busy) return;
+    setBusy(true);
+    const p = await saveWorker(w, iso);
+    setBusy(false);
+    setRefused(p);
+    if (p) return;
     setLive(true);
     setOfferSeen(false);
     router.replace('/worker/home');
@@ -49,7 +70,9 @@ export default function WorkerSignup() {
       </View>
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <View style={{ flex: 1 }}><Field dark label="Name" value={w.name} maxLength={12} error={tried && !w.name.trim()} onChangeText={(name) => setWorker({ ...w, name })} /></View>
-        <View style={{ width: 104 }}><Field dark label="Age" value={w.age} maxLength={2} keyboardType="number-pad" error={young || (tried && !validAge(w.age))} onChangeText={(age) => setWorker({ ...w, age: age.replace(/\D/g, '') })} /></View>
+        {REAL
+          ? <View style={{ width: 148 }}><Field dark label="Date of birth" value={w.dob} placeholder="DD/MM/YYYY" maxLength={10} keyboardType="number-pad" error={young || (tried && noAge)} onChangeText={setDob} /></View>
+          : <View style={{ width: 104 }}><Field dark label="Age" value={w.age} maxLength={2} keyboardType="number-pad" error={young || (tried && !validAge(w.age))} onChangeText={(age) => setWorker({ ...w, age: age.replace(/\D/g, '') })} /></View>}
       </View>
       <View style={{ gap: 10 }}>
         <Txt f="semi" size={16} color={warn ? C.softPink : C.white} accessibilityRole={warn ? 'alert' : undefined}>{warn ? problem : 'Pick anything you’re good at'}</Txt>
@@ -59,7 +82,8 @@ export default function WorkerSignup() {
           <Btn label="Add" height={54} size={17} bg={C.white} fg={C.ink} onPress={addOwn} style={{ borderRadius: 14, paddingHorizontal: 20 }} />
         </View>
       </View>
-      <Btn label="Show me work nearby" bg={C.yellow} fg={C.ink} onPress={go} />
+      {!!refused && <Txt accessibilityRole="alert" f="semi" size={16} color={C.softPink}>{refused}</Txt>}
+      <Btn label={busy ? 'Saving…' : 'Show me work nearby'} disabled={busy} bg={C.yellow} fg={C.ink} onPress={go} />
     </Screen>
   );
 }

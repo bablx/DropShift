@@ -8,36 +8,54 @@ import { Screen } from '@/components/screen';
 import { Btn, Field, Heading, LinkBtn, RoundBtn, Txt } from '@/components/ui';
 import { SAMPLE_OTP } from '@/data/sample';
 import { validPhone } from '@/lib/rules';
+import { REAL } from '@/lib/supabase';
+import { useAccount } from '@/state/account';
 import { C } from '@/theme';
 
-/** Phone number, then a one-time code. Sample mode: no text message is sent. */
+/** Phone number, then a one-time code. In the sample app no text message is sent. */
 export default function SignIn() {
   const { role } = useLocalSearchParams<{ role?: string }>();
+  const { sendCode: send, verify, sides } = useAccount();
   const dark = role === 'worker';
+  const [busy, setBusy] = useState(false);
+  const [again, setAgain] = useState(false);
   const [step, setStep] = useState<'phone' | 'code' | 'side'>('phone');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const fg = dark ? C.white : C.ink;
+  const openShop = (ready: boolean) => router.replace(ready ? '/owner/post' : '/owner/signup');
+  const openWork = (ready: boolean) => router.replace(ready ? '/worker/home' : '/worker/signup');
 
-  const sendCode = () => {
+  const sendCode = async () => {
+    if (busy) return;
     if (!validPhone(phone)) return setError('Enter a 10-digit mobile number. It should start with 6, 7, 8 or 9.');
-    setError('');
+    setBusy(true);
+    const problem = await send(phone);
+    setBusy(false);
+    setError(problem);
+    if (problem) return;
+    setAgain(step === 'code');
+    setCode('');
     setStep('code');
   };
-  const check = () => {
-    if (code !== SAMPLE_OTP) return setError('That code doesn’t match. Try again.');
-    setError('');
-    if (role === 'owner') router.replace('/owner/signup');
-    else if (role === 'worker') router.replace('/worker/signup');
-    else setStep('side');
+  const check = async () => {
+    if (busy) return;
+    setBusy(true);
+    const { problem, sides: has } = await verify(phone, code);
+    setBusy(false);
+    setError(problem);
+    if (problem) return;
+    if (role === 'owner') openShop(has.shop);
+    else if (role === 'worker') openWork(has.worker);
+    else if (has.shop !== has.worker) { if (has.shop) openShop(true); else openWork(true); } else setStep('side');
   };
   const back = () => {
     setError('');
     if (step === 'code') { setCode(''); setStep('phone'); } else if (router.canGoBack()) router.back(); else router.replace('/');
   };
 
-  const title = step === 'phone' ? 'What’s your number?' : step === 'code' ? 'Type the code' : 'Welcome back';
+  const title = step === 'phone' ? 'What’s your number?' : step === 'code' ? 'Type the code' : REAL ? 'You’re in' : 'Welcome back';
   const sub = step === 'phone' ? 'We send a one-time code. No password to remember.' : step === 'code' ? `Sent to +91 ${phone.slice(0, 5)} ${phone.slice(5)}` : 'Where do you want to go?';
 
   return (
@@ -57,23 +75,24 @@ export default function SignIn() {
         )}
         {step === 'code' && <CodeInput label="One-time code" length={6} value={code} dark={dark} onChange={(v) => { setCode(v); setError(''); }} />}
         {!!error && <Txt accessibilityRole="alert" f="semi" size={16} color={dark ? C.softPink : C.pinkText}>{error}</Txt>}
-        {step !== 'side' && (
+        {!REAL && step !== 'side' && (
           <View style={{ backgroundColor: dark ? C.chip : C.palePink, borderRadius: 16, padding: 14 }}>
             <Txt size={16} color={fg}>{step === 'phone' ? 'Sample app: any 10-digit number works. Nothing is sent or saved.' : `Sample app: the code is ${SAMPLE_OTP}.`}</Txt>
           </View>
         )}
       </View>
-      {step === 'phone' && <Btn label="Send me a code" onPress={sendCode} bg={dark ? C.yellow : C.pink} fg={dark ? C.ink : C.white} />}
+      {step === 'phone' && <Btn label={busy ? 'Sending…' : 'Send me a code'} disabled={busy} onPress={sendCode} bg={dark ? C.yellow : C.pink} fg={dark ? C.ink : C.white} />}
       {step === 'code' && (
         <View style={{ gap: 6 }}>
-          <Btn label="Continue" onPress={check} disabled={code.length < 6} bg={dark ? C.yellow : C.pink} fg={dark ? C.ink : C.white} />
+          <Btn label={busy ? 'One moment…' : 'Continue'} onPress={check} disabled={busy || code.length < 6} bg={dark ? C.yellow : C.pink} fg={dark ? C.ink : C.white} />
+          {REAL && <LinkBtn label={again ? 'New code sent. Send another' : 'Send a new code'} color={fg} onPress={sendCode} />}
           <LinkBtn label="Change my number" color={fg} onPress={back} />
         </View>
       )}
       {step === 'side' && (
         <View style={{ gap: 12 }}>
-          <Btn label="My shop" onPress={() => router.replace('/owner/post')} />
-          <Btn label="My work" onPress={() => router.replace('/worker/home')} bg={C.yellow} fg={C.ink} />
+          <Btn label="My shop" onPress={() => openShop(!REAL || sides.shop)} />
+          <Btn label="My work" onPress={() => openWork(!REAL || sides.worker)} bg={C.yellow} fg={C.ink} />
         </View>
       )}
     </Screen>

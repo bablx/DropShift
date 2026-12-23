@@ -7,6 +7,7 @@ import { Screen } from '@/components/screen';
 import { ShopArt } from '@/components/shop-art';
 import { Heading, LinkBtn, Press, Txt } from '@/components/ui';
 import { useAppWidth } from '@/lib/hooks';
+import { useAccount } from '@/state/account';
 import { C } from '@/theme';
 
 function Choice({ title, sub, bg, arrow, onPress }: { title: string; sub: string; bg: string; arrow: string; onPress: () => void }) {
@@ -22,6 +23,8 @@ function Choice({ title, sub, bg, arrow, onPress }: { title: string; sub: string
 }
 
 export default function Start() {
+  const { status, sides, signOut } = useAccount();
+  const isIn = status === 'in';
   const width = useAppWidth();
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -32,10 +35,12 @@ export default function Start() {
       <View style={{ flex: 1, padding: 24, paddingBottom: insets.bottom + 16, justifyContent: 'space-between', gap: 18 }}>
         <Heading size={42} lh={1.05} color={C.white}>Work for a day.{'\n'}Help in minutes.</Heading>
         <View style={{ gap: 12 }}>
-          <Choice title="I need someone" sub="For any job, big or small" bg={C.white} arrow={C.pink} onPress={() => router.push('/sign-in?role=owner')} />
-          <Choice title="I want work" sub="Any small skill counts, no degree" bg={C.yellow} arrow={C.ink} onPress={() => router.push('/sign-in?role=worker')} />
+          <Choice title="I need someone" sub="For any job, big or small" bg={C.white} arrow={C.pink} onPress={() => router.push(!isIn ? '/sign-in?role=owner' : sides.shop ? '/owner/post' : '/owner/signup')} />
+          <Choice title="I want work" sub="Any small skill counts, no degree" bg={C.yellow} arrow={C.ink} onPress={() => router.push(!isIn ? '/sign-in?role=worker' : sides.worker ? '/worker/home' : '/worker/signup')} />
         </View>
-        <LinkBtn label="I already have an account" color={C.white} onPress={() => router.push('/sign-in?role=returning')} />
+        {isIn
+          ? <LinkBtn label="Sign out" color={C.white} onPress={signOut} />
+          : <LinkBtn label="I already have an account" color={C.white} onPress={() => router.push('/sign-in?role=returning')} />}
       </View>
     </Screen>
   );

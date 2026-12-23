@@ -9,11 +9,18 @@ import { BoardArt } from '@/components/shop-art';
 import { Btn, Field, Heading, Press, RoundBtn, Stepper, Txt } from '@/components/ui';
 import { useAppWidth } from '@/lib/hooks';
 import { clamp } from '@/lib/rules';
+import { REAL } from '@/lib/supabase';
+import { useAccount } from '@/state/account';
 import { useDemo } from '@/state/demo';
 import { C } from '@/theme';
 
 export default function OwnerSignup() {
-  const { shop, setShop } = useDemo();
+  const { shop: saved } = useDemo();
+  const { saveShop } = useAccount();
+  // Changes stay on this screen until they are saved.
+  const [shop, setShop] = useState(saved);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
   const [located, setLocated] = useState(false);
   const [tried, setTried] = useState(false);
   const width = useAppWidth();
@@ -23,8 +30,14 @@ export default function OwnerSignup() {
   const noAddress = !shop.address.trim();
   const rate = (by: number) => setShop({ ...shop, rate: clamp(shop.rate + by, 80, 600) });
 
-  const open = () => {
+  const open = async () => {
     if (noName || noAddress) return setTried(true);
+    if (busy) return;
+    setBusy(true);
+    const p = await saveShop(shop);
+    setBusy(false);
+    setProblem(p);
+    if (p) return;
     router.replace('/owner/post');
   };
 
@@ -45,11 +58,12 @@ export default function OwnerSignup() {
         <View style={{ gap: 14 }}>
           <Field label="Shop name" value={shop.name} maxLength={24} error={tried && noName} onChangeText={(name) => setShop({ ...shop, name })} />
           <View>
-            <Field label="Address" value={shop.address} error={tried && noAddress} onChangeText={(address) => { setShop({ ...shop, address }); setLocated(false); }} />
-            <Press onPress={() => { setLocated(true); setShop({ ...shop, address: '12, 5th Main Road' }); }} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' }}>
+            <Field label="Address" value={shop.address} maxLength={200} error={tried && noAddress} onChangeText={(address) => { setShop({ ...shop, address }); setLocated(false); }} />
+            {/* Real shops type their address for now. The real pin on the map comes with step 3. */}
+            {!REAL && <Press onPress={() => { setLocated(true); setShop({ ...shop, address: '12, 5th Main Road' }); }} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' }}>
               <Icon name="target" size={20} color={C.pinkText} w={2.5} />
               <Txt f="semi" size={16} color={C.pinkText}>{located ? 'Pinned to a sample location' : 'Use my current location'}</Txt>
-            </Press>
+            </Press>}
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ flexShrink: 1 }}>
@@ -60,7 +74,8 @@ export default function OwnerSignup() {
           </View>
         </View>
         {tried && (noName || noAddress) && <Txt accessibilityRole="alert" f="semi" size={16} color={C.pinkText}>Add your {noName ? 'shop name' : 'address'} first.</Txt>}
-        <Btn label="Open my shop" height={60} onPress={open} />
+        {!!problem && <Txt accessibilityRole="alert" f="semi" size={16} color={C.pinkText}>{problem}</Txt>}
+        <Btn label={busy ? 'Saving…' : 'Open my shop'} disabled={busy} height={60} onPress={open} />
       </View>
     </Screen>
   );

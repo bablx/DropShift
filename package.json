@@ -5,6 +5,7 @@
   "dependencies": {
     "@expo-google-fonts/baloo-2": "^0.4.2",
     "@expo-google-fonts/mukta": "^0.4.1",
+    "@supabase/supabase-js": "^2.121.0",
     "eslint-config-expo": "~58.0.4",
     "expo": "~58.1.5",
     "expo-constants": "~58.0.16",
@@ -15,6 +16,7 @@
     "expo-router": "~58.1.2",
     "expo-sharing": "~58.0.25",
     "expo-splash-screen": "~58.0.16",
+    "expo-sqlite": "~58.0.20",
     "expo-status-bar": "~58.0.6",
     "expo-updates": "~58.0.25",
     "react": "19.3.0",
@@ -32,6 +34,7 @@
     "react-native-worklets": "0.13.3"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@types/node": "^26.6.12",
     "@types/react": "~19.3.0",
     "eslint": "^9.39.5",
@@ -43,7 +46,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"src/**/*.test.ts\""
+    "test": "node --test \"src/**/*.test.ts\" \"supabase/*.test.ts\""
   },
   "private": true
 }

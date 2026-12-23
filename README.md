@@ -1,6 +1,8 @@
 # DropShift: odd jobs app
 
-Step 1 of 6: a clickable app with sample data. No accounts, no internet services, no real money.
+Step 2 of 6: real sign-up and login are built. Jobs, hiring and payments are still samples.
+
+Without server keys the app runs as the sample app, with no accounts and no internet services.
 
 ## Try it now
 
@@ -23,6 +25,17 @@ Friends need Expo Go for SDK 58. This link works on any phone, even when the com
 
 To send them your latest changes, run `npx eas-cli@latest update --channel preview --environment preview --message "What changed"`. The link stays the same.
 
+## Real accounts
+
+Real accounts need a free Supabase project. Until the keys are filled in, you get the sample app.
+
+1. Run `supabase/migrations/20261223000000_accounts.sql` once in the project's SQL Editor.
+2. Switch on phone sign-in, with test numbers so no text messages are paid for. Use made-up numbers, never a real person's.
+3. Put the project URL and the **publishable** key in `.env` (see `.env.example`). Never use the secret key.
+4. Restart `npx expo start`.
+
+`.env` is also read when you publish or export the app, so check it before updating a public link.
+
 ## Sample details
 
 - Login code: `123456`. Any 10-digit mobile number that starts with 6 to 9 works.
@@ -34,6 +47,8 @@ To send them your latest changes, run `npx eas-cli@latest update --channel previ
 - `src/app`: the screens
 - `src/data/sample.ts`: made-up people, shops and jobs
 - `src/lib/rules.ts`: the rules (closest first, 18 or over, pay), with tests beside it
+- `src/state/account.tsx`: signing in and saving a profile
+- `supabase/migrations`: the database and its safety rules, tested by `supabase/accounts.test.ts`
 - `src/theme.ts`: colours, fonts and the app name
 
 Checks: `npm test`, `npm run typecheck`, `npx eslint src`

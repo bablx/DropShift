@@ -33,7 +33,8 @@
         {
           "locationWhenInUsePermission": "DropShift uses your location to show work near you and guide you to the shop."
         }
-      ]
+      ],
+      "expo-sqlite"
     ],
     "scheme": "dropshift",
     "experiments": {

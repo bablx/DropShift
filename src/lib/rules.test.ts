@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { PEOPLE, SKILLS } from '../data/sample.ts';
+import { problemText } from './problems.ts';
 import * as r from './rules.ts';
 
 const base = { skill: r.ALL_SKILLS, km: 3, age: 'Any age', gender: 'Anyone' } as const;
@@ -51,4 +52,24 @@ test('the work clock never passes the booked hours', () => {
   assert.equal(r.workedMinutes(0, 26_000, 6), 130);
   assert.equal(r.clockLabel(130), '2 hr 10 min');
   assert.equal(r.workedMinutes(0, 9_999_999, 6), 360);
+});
+
+test('a date of birth is typed, checked and turned into an age', () => {
+  assert.equal(r.typeDob('05032001'), '05/03/2001');
+  assert.equal(r.typeDob('05/0'), '05/0');
+  assert.equal(r.typeDob('05/'), '05', 'the slash can be deleted');
+  assert.equal(r.dobToIso('05/03/2001'), '2001-03-05');
+  assert.equal(r.isoToDob('2001-03-05'), '05/03/2001');
+  for (const wrong of ['31/02/2001', '05/13/2001', '5/3/2001', '']) assert.equal(r.dobToIso(wrong), null, wrong);
+  assert.equal(r.ageOn('2008-12-23', '2026-12-23'), 18);
+  assert.equal(r.ageOn('2008-12-24', '2026-12-23'), 17);
+  assert.equal(r.ageOn('2008-02-29', '2026-02-28'), 17);
+  assert.equal(r.indiaToday(Date.parse('2026-12-22T19:00:00Z')), '2026-12-23');
+});
+
+test('server errors become plain words', () => {
+  assert.match(problemText({ code: 'otp_expired' }), /code doesn’t match/);
+  assert.match(problemText({ code: 'P0001', message: 'under_18' }), /18 or over/);
+  assert.match(problemText(new TypeError('Failed to fetch')), /internet/);
+  assert.equal(problemText({ message: 'secret database detail' }), 'Something went wrong. Please try again.');
 });

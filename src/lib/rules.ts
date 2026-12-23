@@ -53,6 +53,20 @@ export function searchSkills(all: string[], typed: string, chosen: string): { na
 }
 
 export const validPhone = (digits: string) => /^[6-9]\d{9}$/.test(digits);
+/** Adds the slashes while typing: 05032001 -> 05/03/2001 */
+export const typeDob = (t: string) => t.replace(/\D/g, '').slice(0, 8).replace(/^(\d{2})(\d)/, '$1/$2').replace(/^(\d{2}\/\d{2})(\d)/, '$1/$2');
+/** 05/03/2001 -> 2001-03-05, or null if there is no such day. */
+export function dobToIso(dob: string): string | null {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dob);
+  if (!m) return null;
+  const iso = `${m[3]}-${m[2]}-${m[1]}`;
+  const d = new Date(iso + 'T00:00:00Z');
+  return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso ? iso : null;
+}
+export const isoToDob = (iso: string) => iso.split('-').reverse().join('/');
+/** Full years between two dates written like 2001-03-05. */
+export const ageOn = (born: string, today: string) => Number(today.slice(0, 4)) - Number(born.slice(0, 4)) - (today.slice(5) < born.slice(5) ? 1 : 0);
+export const indiaToday = (now = Date.now()) => new Date(now + 5.5 * 3600_000).toISOString().slice(0, 10);
 export const validAge = (age: string) => /^\d{2}$/.test(age) && Number(age) >= MIN_AGE;
 
 /** Bigger pay, bigger bubble. */

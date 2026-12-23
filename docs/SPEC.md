@@ -52,7 +52,7 @@ Either side can cancel before `working`. Record who cancelled and when.
 
 ## Suggested data
 
-- `profiles`: id, role, phone, created_at
+- No `profiles` table: the phone number stays in Supabase's private login table so it cannot leak, and having a shop or worker profile decides the role. One person can have both.
 - `businesses`: profile_id, shop_name, address, location, hourly_rate
 - `workers`: profile_id, name, date_of_birth, gender (optional), bio, photo, is_live, location, location_updated_at
 - `skills`: id, name, is_custom
