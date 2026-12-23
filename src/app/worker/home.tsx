@@ -31,7 +31,8 @@ export default function WorkerHome() {
   const [scale, setScale] = useState(1); // how big to draw the bubbles on the real map
   const width = useAppWidth();
   const insets = useSafeAreaInsets();
-  const busy = !!shift && shift.stage !== 'paid';
+  const owed = REAL && shift?.stage === 'confirm'; // waiting for money, and free for other work
+  const busy = !!shift && shift.stage !== 'paid' && !owed;
   const { gigs, claim } = useLive();
   const [taking, setTaking] = useState(false);
   const found: Gig | undefined = gigs.find((g) => g.id === picked) ?? gigs[0];
@@ -141,6 +142,9 @@ export default function WorkerHome() {
         </View>
         {!notice && live && !busy && (status === 'denied' || status === 'off') && (
           <Press onPress={turnOn} style={{ position: 'absolute', left: 16, right: 16, top: insets.top + 80, minHeight: 44, backgroundColor: C.white, borderRadius: 14, padding: 12 }}><Txt f="semi" size={16} center>Location is off. Tap to turn it on.</Txt></Press>
+        )}
+        {!notice && owed && !(live && (status === 'denied' || status === 'off')) && (
+          <Press onPress={() => router.push('/worker/shift')} style={{ position: 'absolute', left: 16, right: 16, top: insets.top + 80, minHeight: 44, backgroundColor: C.yellow, borderRadius: 14, padding: 12 }}><Txt f="semi" size={16} center>Did {rupees(shift.gig.pay)} from {shift.gig.shop} arrive? Tap to answer.</Txt></Press>
         )}
         {!!notice && (
           <View style={{ position: 'absolute', left: 16, right: 16, top: insets.top + 80, backgroundColor: C.white, borderRadius: 14, padding: 12 }}><Txt accessibilityRole="alert" f="semi" size={16} center>{notice}</Txt></View>

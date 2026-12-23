@@ -13,14 +13,14 @@ export type Draft = { skill: string; time: StartTime; hours: number };
 export type HireStage = 'coming' | 'code' | 'working' | 'pay' | 'confirming' | 'paid' | 'done';
 /** Where a real worker was last seen on the way, and when. Gone once they arrive. */
 export type Walk = Place & { seen: number };
-/** phone, at (the job's place) and walk come from the server. */
-export type Hire = Draft & { person: Person; rate: number; stage: HireStage; hiredAt: number; startedAt: number; phone?: string; at?: Place; walk?: Walk };
+/** phone, at (the job's place), walk, upi and score come from the server. */
+export type Hire = Draft & { person: Person; rate: number; stage: HireStage; hiredAt: number; startedAt: number; phone?: string; at?: Place; walk?: Walk; upi?: string; score?: number };
 
 /** dob (DD/MM/YYYY) is used by real accounts. The sample app only asks for an age, like the design. */
 export type Worker = { name: string; age: string; dob: string; skills: string[]; list: string[] };
 export type ShiftStage = 'going' | 'code' | 'working' | 'confirm' | 'paid';
 /** code, phone and sent (the owner says they paid) come from the server. The sample app has its own. */
-export type Shift = { gig: Gig; stage: ShiftStage; startedAt: number; code?: string; phone?: string; sent?: boolean };
+export type Shift = { gig: Gig; stage: ShiftStage; startedAt: number; code?: string; phone?: string; sent?: boolean; score?: number };
 
 // A real account starts empty. The sample app starts filled in, so it can be tried quickly.
 const SHOP: Shop = REAL ? { name: '', address: '', rate: 150 } : { name: 'Lakshmi Stores', address: '12, 5th Main Road', rate: 150 };

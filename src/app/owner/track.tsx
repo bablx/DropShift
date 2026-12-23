@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Keyboard, Linking, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CodeInput } from '@/components/code-input';
@@ -8,14 +9,16 @@ import { Icon } from '@/components/icons';
 import { Leave } from '@/components/leave';
 import { PinkMap, ShopDot } from '@/components/maps';
 import { MapFace } from '@/components/people';
+import { RateRow } from '@/components/rate-row';
 import { HAS_MAP, RealMap } from '@/components/real-map';
 import { ReportSheet } from '@/components/report-sheet';
 import { Screen } from '@/components/screen';
-import { Btn, Dashes, Heading, LinkBtn, Press, RoundBtn, Sheet, Txt } from '@/components/ui';
+import { Btn, Dashes, Heading, LinkBtn, RoundBtn, Sheet, Txt } from '@/components/ui';
 import { WorkClock } from '@/components/work-clock';
 import { SAMPLE_CODE, SAMPLE_PHONE } from '@/data/sample';
 import { between, distanceLabel, metresBetween, offset, regionFor } from '@/lib/geo';
 import { useAppWidth, useNow } from '@/lib/hooks';
+import { upiLink } from '@/lib/pay';
 import { plural, rupees, seenLabel, walkMinutes } from '@/lib/rules';
 import { REAL } from '@/lib/supabase';
 import { hireTotal, useDemo, type Hire } from '@/state/demo';
@@ -33,12 +36,13 @@ export default function Track() {
 function TrackHire({ hire }: { hire: Hire }) {
   const { shop, setHireStage } = useDemo();
   const [sheet, setSheet] = useState<'' | 'call' | 'upi' | 'report' | 'hours'>('');
-  const [rating, setRating] = useState('');
+  const [rating, setRating] = useState(0);
+  const [payNote, setPayNote] = useState('');
   const [code, setCode] = useState('');
   const [wrong, setWrong] = useState(false);
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
-  const { ownerStep } = useLive();
+  const { ownerStep, rate } = useLive();
   /** Real jobs: tell the server, and show any problem. */
   const step = async (...what: Parameters<typeof ownerStep>) => {
     if (busy) return false;
@@ -107,7 +111,9 @@ function TrackHire({ hire }: { hire: Hire }) {
     } : { title: later ? `${name} is booked` : `${name} is on the way`, sub: later ? `${hire.time}, ${plural(hire.hours, 'hour')} at ${shop.name}.` : `They were ${p.km} km away when they said yes.`, cta: `Waiting for ${name} to arrive…`, next: () => {}, alt: 'Cancel this hire', other: cancel },
     code: { alt: 'Cancel this hire', other: cancel },
     working: { next: () => step('finish') },
-    paid: { title: `${name} got the money`, sub: 'All done. Thanks for using the app.', cta: 'Post another job', next: close, alt: 'Back to the start', other: close },
+    pay: { sub: `Pay ${name} yourself. This app never holds your money.` },
+    confirming: { alt: 'Post another job', other: home },
+    paid: { title: `Paid. How was ${name}?`, sub: hire.score ? 'Thanks, that’s saved.' : 'One tap is enough.', cta: 'Post another job', next: close, alt: 'Back to the start', other: close },
   };
   const now2 = stage === 'done' ? 'paid' : stage;
   const v = { ...view[now2], ...(REAL ? real[now2] : {}) };
@@ -155,19 +161,15 @@ function TrackHire({ hire }: { hire: Hire }) {
             <Dashes />
           </View>
         )}
-        {!REAL && (stage === 'paid' || stage === 'done') && (
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            {['Not great', 'Good', 'Amazing'].map((r) => {
-              const on = r === rating;
-              return <Press key={r} aria-pressed={on} accessibilityState={{ selected: on }} onPress={() => setRating(r)} style={{ flex: 1, minHeight: 64, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? C.blue : C.palePink }}><Txt f="semi" color={on ? C.white : C.ink}>{r}</Txt></Press>;
-            })}
-          </View>
+        {(stage === 'paid' || stage === 'done') && (
+          <RateRow score={REAL ? hire.score ?? 0 : rating} onPick={async (n) => { if (REAL) setProblem(await rate('owner', n)); else setRating(n); }} />
         )}
 
         <View style={{ gap: 4 }}>
           {!!problem && <Txt accessibilityRole="alert" f="semi" size={16} color={C.pinkText} center>{problem}</Txt>}
           <Btn label={v.cta} onPress={v.next} disabled={busy || stage === 'confirming' || (REAL && stage === 'coming') || (stage === 'code' && code.length < 4)} />
           <LinkBtn label={v.alt} onPress={v.other} />
+          {REAL && v.alt !== 'Report a problem' && <LinkBtn label="Report a problem" onPress={() => setSheet('report')} />}
         </View>
       </View>
 
@@ -179,12 +181,21 @@ function TrackHire({ hire }: { hire: Hire }) {
       </Sheet>
       <Sheet open={sheet === 'upi'} onClose={() => setSheet('')} title={`Pay ${total} by UPI`}>
         <Txt>{REAL ? `Pay ${name} yourself, straight to their UPI. This app never holds your money. ${name} then confirms that it arrived.` : `In the real app, your own UPI app opens here with ${name}’s details and the amount filled in. This app never holds your money.`}</Txt>
-        {!REAL && <Txt f="semi">This is a sample. No money moves.</Txt>}
+        {!REAL ? <Txt f="semi">This is a sample. No money moves.</Txt> : hire.upi ? (
+          <View style={{ gap: 10, backgroundColor: C.palePink, borderRadius: 18, padding: 16 }}>
+            <Txt size={16}>{name}’s UPI ID</Txt>
+            <Txt f="bold" size={20} selectable>{hire.upi}</Txt>
+            <Btn label="Open my UPI app" height={54} size={19} bg={C.blue} onPress={() => { setPayNote(''); Linking.openURL(upiLink(hire.upi!, name, hireTotal(hire))).catch(() => setPayNote('No UPI app opened. Copy the UPI ID and pay from your own app.')); }} />
+            <LinkBtn label="Copy the UPI ID" onPress={() => { Clipboard.setStringAsync(hire.upi!).then(() => setPayNote('Copied. Paste it in your UPI app.'), () => setPayNote('Couldn’t copy it. Type it in instead.')); }} />
+            {!!payNote && <Txt accessibilityRole="alert" f="semi" size={16}>{payNote}</Txt>}
+            <Txt size={15}>Check the name in your UPI app before you pay.</Txt>
+          </View>
+        ) : <Txt f="semi">{name} hasn’t added a UPI ID yet. Ask them to add it on their screen, and it will show up here.</Txt>}
         <Btn label="I have paid" onPress={() => { setSheet(''); if (REAL) void step('sent'); else setHireStage('confirming'); }} />
         <Btn label="Not yet" height={52} size={18} bg={C.palePink} fg={C.ink} onPress={() => setSheet('')} />
       </Sheet>
-      <ReportSheet open={sheet === 'report'} onClose={() => setSheet('')} title="What’s wrong?" reasons={['Left early', 'Work not done', 'Felt unsafe', 'Payment problem', 'Something else']} />
-      <ReportSheet open={sheet === 'hours'} onClose={() => setSheet('')} title="What’s wrong with the hours?" reasons={['Worked less', 'Worked more', 'Clock started late', 'Something else']} />
+      <ReportSheet open={sheet === 'report'} onClose={() => setSheet('')} title="What’s wrong?" reasons={['Didn’t come', 'Left early', 'Work not done', 'Felt unsafe', 'Payment problem', 'Something else']} side="owner" />
+      <ReportSheet open={sheet === 'hours'} onClose={() => setSheet('')} title="What’s wrong with the hours?" reasons={['Worked less', 'Worked more', 'Clock started late', 'Something else']} side="owner" />
     </Screen>
   );
 }

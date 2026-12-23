@@ -16,6 +16,8 @@ const WORDS: Record<string, string> = {
   go_live_first: 'Go live first, then try again.',
   wrong_code: 'That code doesn’t match. Check their phone and try again.',
   too_late: 'That just changed. Take another look.',
+  bad_upi: 'A UPI ID looks like name@bank. You can find it in your UPI app.',
+  too_many: 'You’ve sent a lot of reports today. Try again tomorrow.',
   not_signed_in: 'Your login has ended. Please sign in again.',
 };
 

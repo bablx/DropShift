@@ -5,10 +5,14 @@ import { Platform, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 
 import { CardArt } from '@/components/people';
+import { PastJobs } from '@/components/past-jobs';
+import { RateRow } from '@/components/rate-row';
 import { Screen } from '@/components/screen';
-import { Btn, Heading, Press, Sheet, Tag, Txt } from '@/components/ui';
+import { UpiBox } from '@/components/upi-box';
+import { Btn, Heading, LinkBtn, Press, Sheet, Tag, Txt } from '@/components/ui';
 import { useAppWidth } from '@/lib/hooks';
-import { plural, rupees } from '@/lib/rules';
+import { lastFive, streak } from '@/lib/pay';
+import { indiaToday, plural, rupees } from '@/lib/rules';
 import { REAL } from '@/lib/supabase';
 import { useDemo } from '@/state/demo';
 import { useLive } from '@/state/live';
@@ -18,7 +22,8 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export default function WorkerCard() {
   const { worker, shift, earned, done, cancelShift } = useDemo();
-  const { workerStep } = useLive();
+  const { workerStep, rate, days: workDays } = useLive();
+  const [past, setPast] = useState(false);
   const card = useRef<ComponentRef<typeof View>>(null);
   const [message, setMessage] = useState('');
   const width = useAppWidth();
@@ -27,7 +32,8 @@ export default function WorkerCard() {
   // Sample streak: the three days before today, plus today once a shift is paid.
   const worked = 3 + (justPaid ? 1 : 0);
   const today = new Date().getDay();
-  const days = [-3, -2, -1, 0, 1].map((d) => DAYS[(today + d + 7) % 7]);
+  const inARow = streak(workDays, indiaToday());
+  const boxes = REAL ? lastFive(workDays, indiaToday()) : [-3, -2, -1, 0, 1].map((d, i) => ({ name: DAYS[(today + d + 7) % 7], worked: i < worked }));
 
   const skills = [...worker.skills].sort((a, b) => (done[b] ?? 0) - (done[a] ?? 0)).slice(0, 3);
   if (justPaid && !skills.includes(justPaid.skill)) skills.splice(2, 1, justPaid.skill);
@@ -64,20 +70,28 @@ export default function WorkerCard() {
         </View>
       </View>
 
-      {/* The streak is a sample until step 5 counts real days. */}
-      {!REAL && <View style={{ gap: 10 }}>
+      {REAL && justPaid && (
+        <View style={{ gap: 8 }}>
+          <Txt f="semi" color={C.white}>{shift?.score ? 'Thanks, that’s saved.' : `How was ${justPaid.shop}?`}</Txt>
+          <RateRow dark score={shift?.score ?? 0} onPick={(n) => void rate('worker', n)} />
+        </View>
+      )}
+      <View style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-          <Txt f="semi" color={C.white}>{worked} days in a row</Txt>
-          <Txt f="semi" color={C.yellow}>{5 - worked} more for early access</Txt>
+          <Txt f="semi" color={C.white}>{REAL ? (inARow ? `${plural(inARow, 'day')} in a row` : 'Work today to start a streak') : `${worked} days in a row`}</Txt>
+          {!REAL && <Txt f="semi" color={C.yellow}>{5 - worked} more for early access</Txt>}
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          {days.map((d, i) => (
-            <View key={d} accessible accessibilityLabel={`${d}, ${i < worked ? 'worked' : 'not yet'}`} style={{ flex: 1, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: i < worked ? C.yellow : C.chip }}>
-              <Txt f="strong" size={16} color={i < worked ? C.ink : C.white}>{d}</Txt>
+          {boxes.map((d) => (
+            <View key={d.name} accessible accessibilityLabel={`${d.name}, ${d.worked ? 'worked' : 'not yet'}`} style={{ flex: 1, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: d.worked ? C.yellow : C.chip }}>
+              <Txt f="strong" size={16} color={d.worked ? C.ink : C.white}>{d.name}</Txt>
             </View>
           ))}
         </View>
-      </View>}
+      </View>
+      {REAL && !justPaid && <UpiBox />}
+      {REAL && <LinkBtn label="Past jobs" color={C.white} onPress={() => setPast(true)} />}
+      <PastJobs side="work" open={past} onClose={() => setPast(false)} />
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <Btn label="Share my card" size={20} bg={C.yellow} fg={C.ink} onPress={share} style={{ flex: 1 }} />
         <Btn label="Find more" size={20} bg={C.chip} onPress={more} style={{ flex: 1 }} />

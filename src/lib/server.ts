@@ -1,9 +1,9 @@
 // Turns what the server sends into what the screens draw.
-import { walkMinutes } from './rules.ts';
+import { plural, walkMinutes } from './rules.ts';
 import type { Gig, Look, Person } from './types.ts';
 
 export type ServerGig = { id: string; skill: string; shop: string; address: string; pay: number; hours: number; start: string; lat: number; lng: number };
-export type ServerPerson = { id: string; name: string; age: number; shifts: number; skills: string[] };
+export type ServerPerson = { id: string; name: string; age: number; shifts: number; skills: string[]; rated: number; good: number };
 
 /** The same small number for the same id every time, so colours do not jump around. */
 const pick = (id: string, n: number) => [...id].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 9973, 7) % n;
@@ -21,7 +21,7 @@ const BUBBLES = [['#d40f66', '#ffffff'], ['#ffd02b', '#21061a'], ['#6f8bff', '#2
 export function toPerson(p: ServerPerson & { km: number }): Person {
   return {
     id: p.id, name: p.name, age: p.age, km: Number(p.km), skills: p.skills, shifts: p.shifts, tags: p.skills.slice(0, 4),
-    line: p.shifts ? 'Live now and ready to work.' : 'New here. Give them a first try.',
+    line: p.rated ? `Rated good or better on ${p.good} of ${plural(p.rated, 'job')}.` : p.shifts ? 'Live now and ready to work.' : 'New here. Give them a first try.',
     trade: p.skills.slice(0, 2).join(' and ').toLowerCase(), reply: 'yes', look: LOOKS[pick(p.id, LOOKS.length)],
   };
 }

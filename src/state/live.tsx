@@ -25,10 +25,12 @@ type OwnerJob = {
   accepted_at: string | null; started_at: string | null; cancelled_by: 'owner' | 'worker' | null; asked: number;
   asking: { name: string; km: number | null; expires_at: string } | null; last: { name: string; status: string } | null;
   worker: ServerPerson | null; phone: string | null; lat: number; lng: number; walk: { lat: number; lng: number; at: string } | null;
+  upi: string | null; score: number | null;
 };
 type Shift = ServerGig & { status: Status; started_at: string | null; cancelled_by: string | null; code: string | null; phone: string | null };
 type Offer = ServerGig & { offer: string; expires_at: string };
-type State = { now: string; owner: OwnerJob | null; worker: { earned: number; done: Record<string, number>; offer: Offer | null; shift: Shift | null; gigs: ServerGig[] } | null };
+type State = { now: string; owner: OwnerJob | null; worker: { earned: number; done: Record<string, number>; offer: Offer | null; shift: Shift | null; gigs: ServerGig[]; upi: string | null; days: string[]; score: number | null } | null };
+export type PastJob = { id: string; skill: string; who: string | null; pay: number; hours: number; status: Status; at: string };
 
 const HIRE: Partial<Record<Status, HireStage>> = { accepted: 'coming', arrived: 'code', working: 'working', finished: 'pay', sent: 'confirming', paid: 'paid' };
 const SHIFT: Partial<Record<Status, ShiftStage>> = { accepted: 'going', arrived: 'code', working: 'working', finished: 'confirm', sent: 'confirm', paid: 'paid' };
@@ -45,6 +47,8 @@ function useLiveState() {
   const [search, setSearch] = useState<Search | null>(null);
   const [offer, setOffer] = useState<LiveOffer | null>(null);
   const [gigs, setGigs] = useState<Gig[]>(REAL ? [] : GIGS);
+  const [upi, setUpi] = useState('');
+  const [days, setDays] = useState<string[]>([]); // the days they worked, newest first
   const [offline, setOffline] = useState(false);
 
   const ids = useRef({ job: '', shift: '' });
@@ -54,7 +58,7 @@ function useLiveState() {
   const closed = useRef(new Set<string>());
 
   // Location goes to the server only while a worker is live, on a worker screen and without a job.
-  const working = !!shift && shift.stage !== 'paid';
+  const working = !!shift && shift.stage !== 'paid' && shift.stage !== 'confirm'; // waiting for money does not stop new work
   const onWorkerSide = path.startsWith('/worker') && path !== '/worker/signup';
   const waiting = live && onWorkerSide && !working;
   // With a job on, it goes only to the owner who hired them, and only while they walk over with the job screen open.
@@ -99,10 +103,11 @@ function useLiveState() {
     sync({
       hire: o?.worker && hireStage
         ? { skill: o.skill, time: o.start as StartTime, hours: o.hours, rate: o.rate, person: toPerson({ ...o.worker, km: o.km ?? 0.1 }), stage: hireStage, hiredAt: here(o.accepted_at), startedAt: here(o.started_at), phone: o.phone ? `+${o.phone}` : undefined,
-          at: { latitude: o.lat, longitude: o.lng }, walk: o.walk ? { latitude: o.walk.lat, longitude: o.walk.lng, seen: here(o.walk.at) } : undefined }
+          at: { latitude: o.lat, longitude: o.lng }, walk: o.walk ? { latitude: o.walk.lat, longitude: o.walk.lng, seen: here(o.walk.at) } : undefined,
+          upi: o.upi ?? undefined, score: o.score ?? undefined }
         : null,
       shift: w?.shift && shiftStage
-        ? { gig: toGig(w.shift), stage: shiftStage, startedAt: here(w.shift.started_at), code: w.shift.code ?? undefined, phone: w.shift.phone ? `+${w.shift.phone}` : undefined, sent: w.shift.status !== 'finished' }
+        ? { gig: toGig(w.shift), stage: shiftStage, startedAt: here(w.shift.started_at), code: w.shift.code ?? undefined, phone: w.shift.phone ? `+${w.shift.phone}` : undefined, sent: w.shift.status !== 'finished', score: w.score ?? undefined }
         : null,
       earned: w?.earned ?? 0,
       done: w?.done ?? {},
@@ -110,6 +115,8 @@ function useLiveState() {
     setSearch(o && o.status !== 'cancelled' ? { skill: o.skill, mode: o.mode, status: o.status, asked: o.asked, last: o.last, name: o.worker?.name, asking: o.asking && { name: o.asking.name, km: o.asking.km, until: here(o.asking.expires_at) } } : null);
     setOffer(w?.offer ? { id: w.offer.offer, gig: toGig(w.offer), until: here(w.offer.expires_at) } : null);
     setGigs((w?.gigs ?? []).map(toGig));
+    setUpi(w?.upi ?? '');
+    setDays(w?.days ?? []);
   }, [sync, setNotice, setOwnerNotice]);
 
   const signedIn = REAL && status === 'in';
@@ -134,7 +141,7 @@ function useLiveState() {
       stopped = true;
       clearTimeout(timer);
       last.current = '';
-      setSearch(null); setOffer(null); setGigs([]); setOffline(false);
+      setSearch(null); setOffer(null); setGigs([]); setUpi(''); setDays([]); setOffline(false);
     };
   }, [signedIn, show]);
 
@@ -153,7 +160,7 @@ function useLiveState() {
       return r.problem;
     };
     return {
-      search, offer, gigs, offline, looking, awake,
+      search, offer, gigs, offline, looking, awake, upi, days,
       /** Asks the closest person, or one chosen person. */
       post: (at: Place | null, skill = draft.skill, worker?: Person) =>
         tell('create_job', { p_skill: skill, p_starts: draft.time, p_hours: draft.hours, p_lat: at?.latitude ?? null, p_lng: at?.longitude ?? null, p_worker: worker?.id ?? null }),
@@ -164,9 +171,16 @@ function useLiveState() {
       answer: (yes: boolean) => tell('answer_offer', { p_offer: offer?.id, p_yes: yes }),
       claim: (id: string) => tell('claim_job', { p_job: id }),
       ownerStep: (step: 'start' | 'finish' | 'sent' | 'cancel' | 'close', code?: string) => tell('job_step', { p_job: ids.current.job, p_step: step, p_code: code ?? null }),
+      saveUpi: (id: string) => tell('save_upi', { p_upi: id }),
+      rate: (side: 'owner' | 'worker', score: number) => tell('rate_job', { p_job: side === 'owner' ? ids.current.job : ids.current.shift, p_score: score }),
+      report: (side: 'owner' | 'worker', reason: string, block: boolean) => tell('report_job', { p_job: side === 'owner' ? ids.current.job : ids.current.shift, p_reason: reason, p_block: block }),
+      history: async () => {
+        const r = await attempt<unknown>(() => supabase!.rpc('my_history'));
+        return { shop: [], work: [], ...(r.data as { shop: PastJob[]; work: PastJob[] } | null), problem: r.problem };
+      },
       workerStep: (step: 'arrive' | 'finish' | 'got_money' | 'cancel' | 'close') => tell('job_step', { p_job: ids.current.shift, p_step: step }),
     };
-  }, [search, offer, gigs, offline, looking, awake, draft, show]);
+  }, [search, offer, gigs, offline, looking, awake, upi, days, draft, show]);
 }
 
 const Ctx = createContext<ReturnType<typeof useLiveState> | null>(null);

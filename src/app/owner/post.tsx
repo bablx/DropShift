@@ -4,8 +4,9 @@ import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icons';
+import { PastJobs } from '@/components/past-jobs';
 import { Screen } from '@/components/screen';
-import { Btn, Chip, Dashes, Field, Heading, Press, Stepper, Txt, Wrap } from '@/components/ui';
+import { Btn, Chip, Dashes, Field, Heading, LinkBtn, Press, Stepper, Txt, Wrap } from '@/components/ui';
 import { SKILLS } from '@/data/sample';
 import { clamp, plural, rupees, searchSkills, totalPay } from '@/lib/rules';
 import { REAL } from '@/lib/supabase';
@@ -26,7 +27,9 @@ export default function PostJob() {
   const [typed, setTyped] = useState('');
   const insets = useSafeAreaInsets();
   const { names, add } = searchSkills(SKILLS, typed, draft.skill);
-  const active = isActive(hire);
+  const checking = REAL && hire?.stage === 'confirming'; // paid, and waiting for the worker to say so
+  const active = isActive(hire) && !checking;
+  const [past, setPast] = useState(false);
 
   const pick = (skill: string) => { setDraft({ ...draft, skill }); setTyped(''); };
   // If something was typed but not tapped, use it, so the wrong skill is never sent.
@@ -95,6 +98,9 @@ export default function PostJob() {
           </View>
         </View>
         {!!ownerNotice && <Txt accessibilityRole="alert" f="semi" size={16} color={C.pinkText}>{ownerNotice}</Txt>}
+        {checking && (
+          <Press onPress={() => router.push('/owner/track')} style={{ minHeight: 48, borderRadius: 16, backgroundColor: C.yellow, padding: 14 }}><Txt f="semi" size={16}>Waiting for {hire.person.name} to confirm your payment. Tap to see it.</Txt></Press>
+        )}
         {looking ? (
           <View style={{ gap: 10, backgroundColor: C.palePink, borderRadius: 20, padding: 16 }}>
             <Txt f="semi">Your last job is still looking for someone.</Txt>
@@ -117,6 +123,8 @@ export default function PostJob() {
             <Btn label="Swipe and choose myself" outline height={56} size={20} onPress={() => go('/owner/swipe')} />
           </View>
         )}
+        {REAL && <LinkBtn label="Past jobs" onPress={() => setPast(true)} />}
+        <PastJobs side="shop" open={past} onClose={() => setPast(false)} />
       </View>
     </Screen>
   );
