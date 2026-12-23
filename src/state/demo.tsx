@@ -1,5 +1,5 @@
 // The sample app's memory. It lives only while the app is open: no accounts, no internet.
-// Real accounts (state/account.tsx) fill in the shop and worker. Jobs and hiring are still samples until step 3.
+// Real accounts (state/account.tsx) fill in the shop and worker. state/live.tsx fills in real jobs.
 import { createContext, useCallback, useContext, useMemo, useState, type PropsWithChildren } from 'react';
 
 import { WORKER_SKILLS } from '@/data/sample';
@@ -10,12 +10,13 @@ import type { Gig, Person, StartTime } from '@/lib/types';
 export type Shop = { name: string; address: string; rate: number };
 export type Draft = { skill: string; time: StartTime; hours: number };
 export type HireStage = 'coming' | 'code' | 'working' | 'pay' | 'confirming' | 'paid' | 'done';
-export type Hire = Draft & { person: Person; rate: number; stage: HireStage; hiredAt: number; startedAt: number };
+export type Hire = Draft & { person: Person; rate: number; stage: HireStage; hiredAt: number; startedAt: number; phone?: string };
 
 /** dob (DD/MM/YYYY) is used by real accounts. The sample app only asks for an age, like the design. */
 export type Worker = { name: string; age: string; dob: string; skills: string[]; list: string[] };
 export type ShiftStage = 'going' | 'code' | 'working' | 'confirm' | 'paid';
-export type Shift = { gig: Gig; stage: ShiftStage; startedAt: number };
+/** code, phone and sent (the owner says they paid) come from the server. The sample app has its own. */
+export type Shift = { gig: Gig; stage: ShiftStage; startedAt: number; code?: string; phone?: string; sent?: boolean };
 
 // A real account starts empty. The sample app starts filled in, so it can be tried quickly.
 const SHOP: Shop = REAL ? { name: '', address: '', rate: 150 } : { name: 'Lakshmi Stores', address: '12, 5th Main Road', rate: 150 };
@@ -38,16 +39,21 @@ function useDemoState() {
   const [done, setDone] = useState(DONE);
   const [offerSeen, setOfferSeen] = useState(false);
   const [notice, setNotice] = useState('');
+  const [ownerNotice, setOwnerNotice] = useState('');
 
   /** Forget everything, so the next person on this phone never sees it. */
   const reset = useCallback(() => {
     setShop(SHOP); setDraft(DRAFT); setHire(null); setWorker(WORKER); setLive(true); setShift(null);
-    setEarned(EARNED); setDone(DONE); setOfferSeen(false); setNotice('');
+    setEarned(EARNED); setDone(DONE); setOfferSeen(false); setNotice(''); setOwnerNotice('');
+  }, []);
+  /** Real hiring: what the server says replaces what is here. */
+  const sync = useCallback((s: { hire: Hire | null; shift: Shift | null; earned: number; done: Record<string, number> }) => {
+    setHire(s.hire); setShift(s.shift); setEarned(s.earned); setDone(s.done);
   }, []);
 
   return useMemo(
     () => ({
-      shop, setShop, draft, setDraft, hire, reset,
+      shop, setShop, draft, setDraft, hire, reset, sync, ownerNotice, setOwnerNotice,
       /** A hire only exists after the worker has said yes. */
       startHire: (person: Person, time: StartTime = draft.time) =>
         setHire({ ...draft, time, person, rate: shop.rate, stage: 'coming', hiredAt: Date.now(), startedAt: 0 }),
@@ -67,7 +73,7 @@ function useDemoState() {
         setShift({ ...shift, stage: 'paid' });
       },
     }),
-    [shop, draft, hire, worker, live, shift, earned, done, offerSeen, notice, reset],
+    [shop, draft, hire, worker, live, shift, earned, done, offerSeen, notice, ownerNotice, reset, sync],
   );
 }
 

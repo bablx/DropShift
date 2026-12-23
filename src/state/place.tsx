@@ -1,4 +1,5 @@
-// The phone's real location. It stays in this phone's memory: nothing is saved or sent anywhere.
+// The phone's real location. It stays in this phone's memory, except that state/live.tsx sends it
+// while a worker is live and waiting for work, and once when an owner looks for people or posts a job.
 import * as Location from 'expo-location';
 import { useFocusEffect } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type PropsWithChildren } from 'react';

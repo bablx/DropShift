@@ -1,10 +1,11 @@
-import { Redirect, router } from 'expo-router';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Keyboard, View } from 'react-native';
+import { Keyboard, Linking, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CodeInput } from '@/components/code-input';
 import { Icon } from '@/components/icons';
+import { Leave } from '@/components/leave';
 import { PinkMap, ShopDot } from '@/components/maps';
 import { MapFace } from '@/components/people';
 import { HAS_MAP, RealMap } from '@/components/real-map';
@@ -16,7 +17,9 @@ import { SAMPLE_CODE, SAMPLE_PHONE } from '@/data/sample';
 import { between, offset, regionFor } from '@/lib/geo';
 import { useAppWidth, useNow } from '@/lib/hooks';
 import { plural, rupees, walkMinutes } from '@/lib/rules';
+import { REAL } from '@/lib/supabase';
 import { hireTotal, useDemo, type Hire } from '@/state/demo';
+import { useLive } from '@/state/live';
 import { useFollowMe, usePlace } from '@/state/place';
 import { C } from '@/theme';
 
@@ -24,7 +27,7 @@ const SECONDS_PER_MINUTE = 6; // the pretend walk is ten times faster than real 
 
 export default function Track() {
   const { hire } = useDemo();
-  return hire ? <TrackHire hire={hire} /> : <Redirect href="/owner/post" />;
+  return hire ? <TrackHire hire={hire} /> : <Leave to="/owner/post" />;
 }
 
 function TrackHire({ hire }: { hire: Hire }) {
@@ -33,6 +36,18 @@ function TrackHire({ hire }: { hire: Hire }) {
   const [rating, setRating] = useState('');
   const [code, setCode] = useState('');
   const [wrong, setWrong] = useState(false);
+  const [problem, setProblem] = useState('');
+  const [busy, setBusy] = useState(false);
+  const { ownerStep } = useLive();
+  /** Real jobs: tell the server, and show any problem. */
+  const step = async (...what: Parameters<typeof ownerStep>) => {
+    if (busy) return false;
+    setBusy(true);
+    const p = await ownerStep(...what);
+    setBusy(false);
+    setProblem(p);
+    return !p;
+  };
   const width = useAppWidth();
   const insets = useSafeAreaInsets();
   const { person: p, stage } = hire;
@@ -40,26 +55,28 @@ function TrackHire({ hire }: { hire: Hire }) {
   const total = rupees(hireTotal(hire));
   const later = hire.time !== 'Right now';
 
-  const now = useNow(stage === 'coming' && !later);
+  const now = useNow(stage === 'coming' && !later && !REAL);
   const walk = walkMinutes(p.km);
   const gone = Math.max(0, (now - hire.hiredAt) / 1000 / SECONDS_PER_MINUTE);
   const away = Math.max(0, Math.ceil(walk - gone));
   // The worker's place on the map is only shown on the way. After that the pin just sits at the shop.
-  const progress = stage === 'coming' ? (later ? 0 : Math.min(0.92, 0.3 + 0.62 * (gone / walk))) : 1;
+  const progress = stage === 'coming' ? (later || REAL ? 0 : Math.min(0.92, 0.3 + 0.62 * (gone / walk))) : 1;
 
-  // Your shop is where this phone is. The worker is still pretend, so they walk in from a made-up spot nearby.
+  // Your shop is where this phone is. A sample worker walks in from a made-up spot nearby.
+  // Real workers are not drawn on the way yet: that comes with step 4.
   useFollowMe(stage === 'coming');
   const { base: door } = usePlace();
   const from = door && offset(door, p.km * -450, p.km * -890);
 
   // Pretend worker confirms the money a few seconds after the owner pays.
   useEffect(() => {
-    if (stage !== 'confirming') return;
+    if (REAL || stage !== 'confirming') return;
     const t = setTimeout(() => setHireStage('paid'), 4000);
     return () => clearTimeout(t);
   }, [stage, setHireStage]);
 
-  const start = () => {
+  const start = async () => {
+    if (REAL) { await step('start', code); return setCode(''); }
     if (code === SAMPLE_CODE) setHireStage('working');
     else setWrong(true);
     setCode('');
@@ -75,14 +92,24 @@ function TrackHire({ hire }: { hire: Hire }) {
     confirming: { title: `Checking with ${name}`, sub: `We say “paid” only after ${name} gets the money.`, cta: `Waiting for ${name}…`, next: () => {}, alt: 'Report a problem', other: () => setSheet('report') },
     paid: { title: `Paid. How was ${name}?`, sub: rating ? 'Thanks, saved for this sample.' : 'One tap is enough.', cta: `Hire ${name} again tomorrow`, next: () => router.push(`/owner/ask?person=${p.id}&time=Tomorrow`), alt: 'Back to the start', other: () => { setHireStage('done'); home(); } },
   };
-  const v = view[stage === 'done' ? 'paid' : stage];
+  // Real jobs: the worker's own phone says when they arrive, and the server checks every step.
+  const cancel = async () => { if (await step('cancel')) home(); };
+  const close = async () => { if (await step('close')) home(); };
+  const real: Partial<Record<Hire['stage'], Partial<(typeof view)['coming']>>> = {
+    coming: { title: later ? `${name} is booked` : `${name} is on the way`, sub: later ? `${hire.time}, ${plural(hire.hours, 'hour')} at ${shop.name}.` : `They were ${p.km} km away when they said yes.`, cta: `Waiting for ${name} to arrive…`, next: () => {}, alt: 'Cancel this hire', other: cancel },
+    code: { alt: 'Cancel this hire', other: cancel },
+    working: { next: () => step('finish') },
+    paid: { title: `${name} got the money`, sub: 'All done. Thanks for using the app.', cta: 'Post another job', next: close, alt: 'Back to the start', other: close },
+  };
+  const now2 = stage === 'done' ? 'paid' : stage;
+  const v = { ...view[now2], ...(REAL ? real[now2] : {}) };
 
   return (
     <Screen bg={C.mapPink} edge>
       <View style={{ flex: 1, minHeight: 220, overflow: 'hidden' }}>
         {HAS_MAP && door && from ? (
-          <RealMap label={`Map showing ${name} and your shop`} bottom={34} region={regionFor(from, door)} line={stage === 'coming' ? [between(from, door, progress), door] : undefined}
-            pins={[{ id: 'shop', at: door, art: <ShopDot size={48} /> }, ...(stage === 'coming' ? [{ id: 'worker', at: between(from, door, progress), art: <MapFace look={p.look} size={64} /> }] : [])]} />
+          <RealMap label={`Map showing ${name} and your shop`} bottom={34} region={regionFor(from, door)} line={!REAL && stage === 'coming' ? [between(from, door, progress), door] : undefined}
+            pins={[{ id: 'shop', at: door, art: <ShopDot size={48} /> }, ...(!REAL && stage === 'coming' ? [{ id: 'worker', at: between(from, door, progress), art: <MapFace look={p.look} size={64} /> }] : [])]} />
         ) : <View style={{ position: 'absolute', left: 0, top: 0, marginTop: insets.top }}><PinkMap width={width} look={p.look} name={name} progress={progress} /></View>}
         <RoundBtn label="Back" bg={C.white} onPress={home} style={{ position: 'absolute', left: 16, top: insets.top + 16 }}><Icon name="back" /></RoundBtn>
       </View>
@@ -106,7 +133,7 @@ function TrackHire({ hire }: { hire: Hire }) {
             <CodeInput label="Start code" length={4} value={code} onChange={(v) => { setCode(v); setWrong(false); if (v.length === 4) Keyboard.dismiss(); }} />
             {wrong
               ? <Txt accessibilityRole="alert" f="semi" color={C.pinkText}>That code doesn’t match. Check {name}’s phone and try again.</Txt>
-              : <Txt size={16}>Sample app: the code is {SAMPLE_CODE}.</Txt>}
+              : !REAL && <Txt size={16}>Sample app: the code is {SAMPLE_CODE}.</Txt>}
           </View>
         )}
         {stage === 'working' && <WorkClock startedAt={hire.startedAt} hours={hire.hours} />}
@@ -120,7 +147,7 @@ function TrackHire({ hire }: { hire: Hire }) {
             <Dashes />
           </View>
         )}
-        {(stage === 'paid' || stage === 'done') && (
+        {!REAL && (stage === 'paid' || stage === 'done') && (
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {['Not great', 'Good', 'Amazing'].map((r) => {
               const on = r === rating;
@@ -130,20 +157,22 @@ function TrackHire({ hire }: { hire: Hire }) {
         )}
 
         <View style={{ gap: 4 }}>
-          <Btn label={v.cta} onPress={v.next} disabled={stage === 'confirming' || (stage === 'code' && code.length < 4)} />
+          {!!problem && <Txt accessibilityRole="alert" f="semi" size={16} color={C.pinkText} center>{problem}</Txt>}
+          <Btn label={v.cta} onPress={v.next} disabled={busy || stage === 'confirming' || (REAL && stage === 'coming') || (stage === 'code' && code.length < 4)} />
           <LinkBtn label={v.alt} onPress={v.other} />
         </View>
       </View>
 
       <Sheet open={sheet === 'call'} onClose={() => setSheet('')} title={`Call ${name}`}>
-        <Txt f="heavy" size={28}>{SAMPLE_PHONE}</Txt>
-        <Txt>This is a made-up number. You can see a number only after you have both agreed to the job.</Txt>
+        <Txt f="heavy" size={28}>{REAL ? hire.phone : SAMPLE_PHONE}</Txt>
+        <Txt>{REAL ? 'You can see this number only while the job is on.' : 'This is a made-up number. You can see a number only after you have both agreed to the job.'}</Txt>
+        {REAL && <Btn label="Call now" bg={C.blue} onPress={() => Linking.openURL(`tel:${hire.phone}`).catch(() => {})} />}
         <Btn label="Close" onPress={() => setSheet('')} />
       </Sheet>
       <Sheet open={sheet === 'upi'} onClose={() => setSheet('')} title={`Pay ${total} by UPI`}>
-        <Txt>In the real app, your own UPI app opens here with {name}’s details and the amount filled in. This app never holds your money.</Txt>
-        <Txt f="semi">This is a sample. No money moves.</Txt>
-        <Btn label="I have paid" onPress={() => { setSheet(''); setHireStage('confirming'); }} />
+        <Txt>{REAL ? `Pay ${name} yourself, straight to their UPI. This app never holds your money. ${name} then confirms that it arrived.` : `In the real app, your own UPI app opens here with ${name}’s details and the amount filled in. This app never holds your money.`}</Txt>
+        {!REAL && <Txt f="semi">This is a sample. No money moves.</Txt>}
+        <Btn label="I have paid" onPress={() => { setSheet(''); if (REAL) void step('sent'); else setHireStage('confirming'); }} />
         <Btn label="Not yet" height={52} size={18} bg={C.palePink} fg={C.ink} onPress={() => setSheet('')} />
       </Sheet>
       <ReportSheet open={sheet === 'report'} onClose={() => setSheet('')} title="What’s wrong?" reasons={['Left early', 'Work not done', 'Felt unsafe', 'Payment problem', 'Something else']} />

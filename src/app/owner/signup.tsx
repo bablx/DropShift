@@ -59,7 +59,7 @@ export default function OwnerSignup() {
           <Field label="Shop name" value={shop.name} maxLength={24} error={tried && noName} onChangeText={(name) => setShop({ ...shop, name })} />
           <View>
             <Field label="Address" value={shop.address} maxLength={200} error={tried && noAddress} onChangeText={(address) => { setShop({ ...shop, address }); setLocated(false); }} />
-            {/* Real shops type their address for now. The real pin on the map comes with step 3. */}
+            {/* Real shops type their address for now. A posted job uses the phone's own location. */}
             {!REAL && <Press onPress={() => { setLocated(true); setShop({ ...shop, address: '12, 5th Main Road' }); }} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' }}>
               <Icon name="target" size={20} color={C.pinkText} w={2.5} />
               <Txt f="semi" size={16} color={C.pinkText}>{located ? 'Pinned to a sample location' : 'Use my current location'}</Txt>

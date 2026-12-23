@@ -8,14 +8,21 @@ import { Screen } from '@/components/screen';
 import { Btn, Chip, Dashes, Field, Heading, Press, Stepper, Txt, Wrap } from '@/components/ui';
 import { SKILLS } from '@/data/sample';
 import { clamp, plural, rupees, searchSkills, totalPay } from '@/lib/rules';
+import { REAL } from '@/lib/supabase';
 import type { StartTime } from '@/lib/types';
 import { isActive, useDemo } from '@/state/demo';
+import { useLive } from '@/state/live';
+import { useFollowMe, usePlace } from '@/state/place';
 import { C } from '@/theme';
 
 const TIMES: StartTime[] = ['Right now', 'Tonight', 'Tomorrow'];
 
 export default function PostJob() {
-  const { shop, draft, setDraft, hire } = useDemo();
+  const { shop, draft, setDraft, hire, ownerNotice, setOwnerNotice } = useDemo();
+  const { post, looking } = useLive();
+  const [busy, setBusy] = useState(false);
+  const turnOn = useFollowMe(REAL && !hire); // real jobs start from where this phone is
+  const { me, status } = usePlace();
   const [typed, setTyped] = useState('');
   const insets = useSafeAreaInsets();
   const { names, add } = searchSkills(SKILLS, typed, draft.skill);
@@ -23,9 +30,19 @@ export default function PostJob() {
 
   const pick = (skill: string) => { setDraft({ ...draft, skill }); setTyped(''); };
   // If something was typed but not tapped, use it, so the wrong skill is never sent.
-  const go = (to: '/owner/ask?mode=nearest' | '/owner/swipe') => {
+  const go = async (to: '/owner/ask?mode=nearest' | '/owner/swipe') => {
+    if (busy) return;
     const q = typed.trim();
-    if (q) pick(SKILLS.find((s) => s.toLowerCase() === q.toLowerCase()) ?? q.slice(0, 22));
+    const skill = q ? SKILLS.find((s) => s.toLowerCase() === q.toLowerCase()) ?? q.slice(0, 22) : draft.skill;
+    if (q) pick(skill);
+    setOwnerNotice('');
+    if (REAL && !me) { setOwnerNotice(status === 'finding' ? 'Still finding where you are. Try again in a moment.' : 'Turn on location so we can find people near your shop.'); return void turnOn(); }
+    if (REAL && to !== '/owner/swipe') {
+      setBusy(true);
+      const problem = await post(me, skill);
+      setBusy(false);
+      if (problem) return setOwnerNotice(problem);
+    }
     router.push(to);
   };
 
@@ -77,7 +94,13 @@ export default function PostJob() {
             <Txt f="heavy" size={34} lh={1.15}>{rupees(totalPay(draft.hours, shop.rate))}</Txt>
           </View>
         </View>
-        {active ? (
+        {!!ownerNotice && <Txt accessibilityRole="alert" f="semi" size={16} color={C.pinkText}>{ownerNotice}</Txt>}
+        {looking ? (
+          <View style={{ gap: 10, backgroundColor: C.palePink, borderRadius: 20, padding: 16 }}>
+            <Txt f="semi">Your last job is still looking for someone.</Txt>
+            <Btn label="See how it’s going" onPress={() => router.push('/owner/ask')} />
+          </View>
+        ) : active ? (
           <View style={{ gap: 10, backgroundColor: C.palePink, borderRadius: 20, padding: 16 }}>
             <Txt f="semi">{hire.person.name} is already hired for {hire.skill}. Finish that job first.</Txt>
             <Btn label={`Go to ${hire.person.name}’s job`} onPress={() => router.push('/owner/track')} />
@@ -86,7 +109,7 @@ export default function PostJob() {
           <View style={{ gap: 10 }}>
             <Press accessibilityLabel="Send the nearest person. Best for urgent work" onPress={() => go('/owner/ask?mode=nearest')} style={{ minHeight: 72, borderRadius: 20, backgroundColor: C.pink, paddingHorizontal: 20, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View style={{ flex: 1 }}>
-                <Txt f="bold" size={21} lh={1.2} color={C.white}>Send the nearest person</Txt>
+                <Txt f="bold" size={21} lh={1.2} color={C.white}>{busy ? 'Posting…' : 'Send the nearest person'}</Txt>
                 <Txt size={15} color={C.white}>Best for urgent work</Txt>
               </View>
               <Icon name="bolt" size={28} color={C.yellow} />

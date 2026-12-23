@@ -25,7 +25,7 @@ test('age groups cover everyone exactly once', () => {
   assert.equal(n[0] + n[1] + n[2], PEOPLE.length);
 });
 test('nearest moves to the next closest and then runs out', () => {
-  const asked: number[] = [];
+  const asked: (typeof PEOPLE)[number]['id'][] = [];
   const names: string[] = [];
   for (let p = r.nextNearest(PEOPLE, 'shop HELPER', asked); p; p = r.nextNearest(PEOPLE, 'shop HELPER', asked)) {
     asked.push(p.id);

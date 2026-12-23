@@ -7,6 +7,15 @@ const WORDS: Record<string, string> = {
   sms_send_failed: 'We couldn’t send a code to this number.',
   under_18: 'You need to be 18 or over to work here',
   bad_date_of_birth: 'Check your date of birth',
+  job_gone: 'That job is gone. Someone else took it, or time ran out.',
+  already_busy: 'You already have a job on.',
+  already_hiring: 'You already have a job open. Finish or cancel it first.',
+  not_free: 'They just got busy. Pick someone else.',
+  no_place: 'Turn on location so we can find people near your shop.',
+  no_shop: 'Set up your shop first.',
+  go_live_first: 'Go live first, then try again.',
+  wrong_code: 'That code doesn’t match. Check their phone and try again.',
+  too_late: 'That just changed. Take another look.',
   not_signed_in: 'Your login has ended. Please sign in again.',
 };
 

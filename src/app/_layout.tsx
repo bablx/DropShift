@@ -15,6 +15,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { REAL } from '@/lib/supabase';
 import { AccountProvider, useAccount } from '@/state/account';
 import { DemoProvider } from '@/state/demo';
+import { LiveProvider } from '@/state/live';
 import { PlaceProvider } from '@/state/place';
 import { MAX_WIDTH } from '@/theme';
 
@@ -46,6 +47,7 @@ export default function Layout() {
         <DemoProvider>
           <AccountProvider>
           <PlaceProvider>
+          <LiveProvider>
           <View style={{ flex: 1, backgroundColor: '#e3dee2', alignItems: 'center' }}>
             <View style={{ flex: 1, width: '100%', maxWidth: MAX_WIDTH, overflow: 'hidden' }}>
               <Stack screenOptions={{ headerShown: false }}>
@@ -55,6 +57,7 @@ export default function Layout() {
               <Doorkeeper />
             </View>
           </View>
+          </LiveProvider>
           </PlaceProvider>
           </AccountProvider>
         </DemoProvider>

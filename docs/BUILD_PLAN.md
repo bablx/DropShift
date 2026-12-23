@@ -19,7 +19,7 @@ No accounts or keys needed.
 ## 3. Real hiring
 - Post jobs, find live workers by distance, send offers with a countdown.
 - Both hiring modes, plus claiming from the map.
-- Realtime updates on both phones, and push notifications.
+- Updates on both phones while the app is open. (Push notifications come later: Expo Go on Android cannot receive them.)
 - Test that two workers accepting together gives exactly one winner.
 - **Done when:** one phone hires another.
 

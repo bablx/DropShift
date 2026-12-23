@@ -36,7 +36,7 @@ export function findPeople(people: Person[], f: Filters): Person[] {
 }
 
 /** The next closest person with the skill who has not been asked yet. */
-export function nextNearest(people: Person[], skill: string, asked: number[]): Person | undefined {
+export function nextNearest(people: Person[], skill: string, asked: Person['id'][]): Person | undefined {
   return findPeople(people, { skill, km: MAX_KM, age: 'Any age', gender: 'Anyone' }).find((p) => !asked.includes(p.id));
 }
 
@@ -74,8 +74,8 @@ export const bubbleSize = (pay: number) => clamp(70 + pay * 0.0485, 76, 140);
 
 /** Sample mode only: one real second counts as five work minutes, so a shift can be tried quickly. */
 export const SAMPLE_MINUTES_PER_SECOND = 5;
-export function workedMinutes(startedAt: number, now: number, hours: number): number {
-  return clamp(Math.floor(((now - startedAt) / 1000) * SAMPLE_MINUTES_PER_SECOND), 0, hours * 60);
+export function workedMinutes(startedAt: number, now: number, hours: number, perSecond = SAMPLE_MINUTES_PER_SECOND): number {
+  return clamp(Math.floor(((now - startedAt) / 1000) * perSecond), 0, hours * 60);
 }
 export function clockLabel(minutes: number): string {
   const h = Math.floor(minutes / 60);

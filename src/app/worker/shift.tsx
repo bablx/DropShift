@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Linking, Platform, View } from 'react-native';
 
 import { JobCard } from '@/components/job-card';
+import { Leave } from '@/components/leave';
 import { ReportSheet } from '@/components/report-sheet';
 import { Screen } from '@/components/screen';
 import { Btn, Heading, LinkBtn, Txt } from '@/components/ui';
@@ -11,7 +12,9 @@ import { StartCode } from '@/components/start-code';
 import { directionsUrl } from '@/lib/geo';
 import { useNear } from '@/lib/near';
 import { plural, rupees } from '@/lib/rules';
+import { REAL } from '@/lib/supabase';
 import { useDemo, type Shift } from '@/state/demo';
+import { useLive } from '@/state/live';
 import { useFollowMe, usePlace } from '@/state/place';
 import { C } from '@/theme';
 
@@ -19,18 +22,41 @@ const OWNER_STARTS_AFTER = 6000; // the pretend owner types your code in
 
 export default function ShiftScreen() {
   const { shift } = useDemo();
-  if (!shift) return <Redirect href="/worker/home" />;
+  if (!shift) return <Leave to="/worker/home" />;
   if (shift.stage === 'paid') return <Redirect href="/worker/card" />;
   return shift.stage === 'going' ? <Going shift={shift} /> : <OnTheJob shift={shift} />;
 }
 
-function Going({ shift: { gig } }: { shift: Shift }) {
+/** Real jobs: tells the server, and keeps any problem to show. */
+function useStep() {
+  const { workerStep } = useLive();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState('');
+  const step = async (what: Parameters<typeof workerStep>[0]) => {
+    if (busy) return false;
+    setBusy(true);
+    const p = await workerStep(what);
+    setBusy(false);
+    setProblem(p);
+    return !p;
+  };
+  return { step, busy, problem };
+}
+
+function Going({ shift: { gig, phone } }: { shift: Shift }) {
+  const { step, busy, problem } = useStep();
   const { worker, setShiftStage, cancelShift, setNotice } = useDemo();
   const now = gig.start === 'Right now';
   const turnOn = useFollowMe(true); // only on this screen: it stops the moment you arrive
   const { status } = usePlace();
   const { at, walk, here } = useNear(gig);
-  const cancel = () => { setNotice('You gave that job back.'); router.dismissTo('/worker/home'); cancelShift(); };
+  const cancel = async () => {
+    if (REAL && !(await step('cancel'))) return;
+    setNotice('You gave that job back.');
+    router.dismissTo('/worker/home');
+    cancelShift();
+  };
+  const arrive = () => { if (REAL) void step('arrive'); else setShiftStage('code'); };
   return (
     <Screen bg={C.yellow}>
       <Txt f="bold" size={22} lh={1.2}>It’s yours, {worker.name}</Txt>
@@ -46,26 +72,33 @@ function Going({ shift: { gig } }: { shift: Shift }) {
           : status === 'finding' ? <Txt size={16} center style={{ marginTop: 10 }}>Finding where you are…</Txt> : <LinkBtn label="Turn on location" size={17} onPress={turnOn} />}
       </View>
       <View style={{ gap: 6 }}>
-        <Btn label="I’ve arrived" height={72} size={22} bg={C.ink} onPress={() => setShiftStage('code')} style={{ borderRadius: 24 }} />
+        <Btn label="I’ve arrived" height={72} size={22} bg={C.ink} disabled={busy} onPress={arrive} style={{ borderRadius: 24 }} />
+        {!!problem && <Txt accessibilityRole="alert" f="semi" size={16} center>{problem}</Txt>}
+        {REAL && !!phone && <LinkBtn label="Call the shop" size={17} onPress={() => Linking.openURL(`tel:${phone}`).catch(() => {})} />}
         <LinkBtn label="I can’t make it" size={17} onPress={cancel} />
       </View>
     </Screen>
   );
 }
 
-function OnTheJob({ shift: { gig, stage, startedAt } }: { shift: Shift }) {
+function OnTheJob({ shift: { gig, stage, startedAt, code, sent } }: { shift: Shift }) {
+  const { step, busy, problem } = useStep();
   const { setShiftStage, confirmPaid } = useDemo();
   const [report, setReport] = useState(false);
   const pay = rupees(gig.pay);
 
   // Only the owner can start the shift, so there is no start button here.
   useEffect(() => {
-    if (stage !== 'code') return;
+    if (REAL || stage !== 'code') return;
     const t = setTimeout(() => setShiftStage('working'), OWNER_STARTS_AFTER);
     return () => clearTimeout(t);
   }, [stage, setShiftStage]);
 
-  const got = () => { confirmPaid(); router.replace('/worker/card'); };
+  const got = async () => {
+    if (REAL) return void step('got_money'); // the card opens by itself once the server says paid
+    confirmPaid();
+    router.replace('/worker/card');
+  };
 
   const text = {
     code: ['Show this code', `${gig.shop} types it in and starts your shift.`],
@@ -82,8 +115,8 @@ function OnTheJob({ shift: { gig, stage, startedAt } }: { shift: Shift }) {
 
       {stage === 'code' && (
         <View style={{ gap: 14 }}>
-          <StartCode />
-          <View style={{ backgroundColor: C.chip, borderRadius: 16, padding: 14 }}><Txt size={16} color={C.white}>Sample app: a pretend owner starts it in a few seconds.</Txt></View>
+          <StartCode code={code} />
+          {!REAL && <View style={{ backgroundColor: C.chip, borderRadius: 16, padding: 14 }}><Txt size={16} color={C.white}>Sample app: a pretend owner starts it in a few seconds.</Txt></View>}
         </View>
       )}
       {stage === 'working' && (
@@ -94,16 +127,17 @@ function OnTheJob({ shift: { gig, stage, startedAt } }: { shift: Shift }) {
       )}
       {stage === 'confirm' && (
         <View style={{ backgroundColor: C.softPink, borderRadius: 26, padding: 22 }}>
-          <Txt f="semi">{gig.shop} says they sent</Txt>
+          <Txt f="semi">{REAL && !sent ? `${gig.shop} owes you` : `${gig.shop} says they sent`}</Txt>
           <Txt f="heavy" size={64} lh={1.15}>{pay}</Txt>
-          <Txt size={16}>Sample app: no real money was sent.</Txt>
+          <Txt size={16}>{!REAL ? 'Sample app: no real money was sent.' : sent ? 'They say it’s on its way to your UPI.' : 'They haven’t said they paid yet.'}</Txt>
         </View>
       )}
 
       <View style={{ gap: 6 }}>
         {stage === 'code' && <Btn label="Waiting for the owner…" bg={C.yellow} fg={C.ink} disabled onPress={() => {}} />}
-        {stage === 'working' && <Btn label="I’m done" bg={C.yellow} fg={C.ink} onPress={() => setShiftStage('confirm')} />}
-        {stage === 'confirm' && <Btn label="Yes, I got it" bg={C.yellow} fg={C.ink} onPress={got} />}
+        {stage === 'working' && <Btn label="I’m done" bg={C.yellow} fg={C.ink} disabled={busy} onPress={() => { if (REAL) void step('finish'); else setShiftStage('confirm'); }} />}
+        {stage === 'confirm' && <Btn label="Yes, I got it" bg={C.yellow} fg={C.ink} disabled={busy} onPress={got} />}
+        {!!problem && <Txt accessibilityRole="alert" f="semi" size={16} color={C.softPink} center>{problem}</Txt>}
         <LinkBtn label={stage === 'confirm' ? 'No, not yet' : 'Report a problem'} color={C.white} onPress={() => setReport(true)} />
       </View>
       <ReportSheet open={report} onClose={() => setReport(false)} title={stage === 'confirm' ? 'What happened with the money?' : 'What’s wrong?'} reasons={stage === 'confirm' ? ['Nothing arrived', 'Wrong amount', 'They want to pay later', 'Something else'] : ['Different work', 'They won’t start the shift', 'Feel unsafe', 'Something else']} />

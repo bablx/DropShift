@@ -6,8 +6,8 @@ import type { Gig } from './types';
 /** Metres in real life for one step on the 390-wide design drawing. */
 export const METRES_PER_STEP = 4.2;
 
-/** Sample shops do not exist, so each one is given a real spot near you. */
-export const gigPlace = (g: Gig, base: Place) => offset(base, (g.x - 196) * METRES_PER_STEP, (330 - g.y) * METRES_PER_STEP);
+/** Real jobs have a place. Sample shops do not exist, so each one is given a real spot near you. */
+export const gigPlace = (g: Gig, base: Place) => g.at ?? offset(base, (g.x - 196) * METRES_PER_STEP, (330 - g.y) * METRES_PER_STEP);
 
 /** How far a job is from this phone right now. Without a location it uses the sample distance. */
 export function useNear(gig: Gig) {

@@ -14,8 +14,10 @@ import { metresBetween, regionAt } from '@/lib/geo';
 import { useAppWidth } from '@/lib/hooks';
 import { gigPlace, METRES_PER_STEP, useNear } from '@/lib/near';
 import { bubbleSize, plural, rupees } from '@/lib/rules';
+import { REAL } from '@/lib/supabase';
 import type { Gig } from '@/lib/types';
 import { useDemo } from '@/state/demo';
+import { useLive } from '@/state/live';
 import { useFollowMe, usePlace } from '@/state/place';
 import { C } from '@/theme';
 
@@ -29,19 +31,22 @@ export default function WorkerHome() {
   const width = useAppWidth();
   const insets = useSafeAreaInsets();
   const busy = !!shift && shift.stage !== 'paid';
-  const gig = GIGS.find((g) => g.id === picked) ?? GIGS[0];
+  const { gigs, claim } = useLive();
+  const [taking, setTaking] = useState(false);
+  const found: Gig | undefined = gigs.find((g) => g.id === picked) ?? gigs[0];
+  const gig = found ?? GIGS[0]; // only drawn when `found`
 
   const turnOn = useFollowMe(live && !busy); // off means off: nothing follows you on a break
   const { me, base, setBase, status } = usePlace();
   const near = useNear(gig);
   const wandered = !!me && !!base && !busy && metresBetween(me, base) > 400;
   useEffect(() => {
-    if (wandered) setBase(me); // far from where we started: place the sample jobs around you again
+    if (wandered && !REAL) setBase(me); // far from where we started: place the sample jobs around you again
   }, [wandered, me, setBase]);
 
   useFocusEffect(
     useCallback(() => {
-      if (!live || busy || offerSeen) return;
+      if (REAL || !live || busy || offerSeen) return;
       const mine = GIGS.filter((g) => worker.skills.includes(g.skill));
       const job = mine.find((g) => g.start === 'Right now') ?? mine[0];
       if (!job) return; // no nearby job needs this worker's skills
@@ -55,7 +60,19 @@ export default function WorkerHome() {
   );
 
   const toggle = () => { setNotice(''); if (!live) setOfferSeen(false); setLive(!live); };
-  const take = () => { setNotice(''); startShift(gig); router.push('/worker/shift'); };
+  const take = async () => {
+    setNotice('');
+    if (REAL) {
+      if (taking) return;
+      setTaking(true);
+      const problem = await claim(gig.id);
+      setTaking(false);
+      if (problem) return setNotice(problem);
+      return router.push('/worker/shift');
+    }
+    startShift(gig);
+    router.push('/worker/shift');
+  };
 
   // Bubbles are placed on a 390 x 440 drawing (below the top bar) and squeezed to fit this phone.
   const kx = width / 390;
@@ -70,7 +87,7 @@ export default function WorkerHome() {
   const you = { x: 196 * kx, y: topBar + 238 * ky };
   const bubble = (g: Gig, z = 1) => {
     const size = bubbleSize(g.pay) * k * z;
-    const on = g.id === picked;
+    const on = g.id === gig.id;
     return {
       size, on, label: `${g.job}, ${g.pay} rupees`,
       look: { width: size, height: size, borderRadius: size / 2, backgroundColor: g.bg, borderWidth: on ? Math.max(3, 6 * z) : 0, borderColor: g.bg === C.white ? C.pink : C.white, alignItems: 'center', justifyContent: 'center' } as const,
@@ -83,7 +100,7 @@ export default function WorkerHome() {
     };
   };
 
-  const panelBg = busy ? C.yellow : !live ? C.chip : gig.bg === C.pink ? C.softPink : gig.bg;
+  const panelBg = busy ? C.yellow : !live ? C.chip : !found ? C.softPink : gig.bg === C.pink ? C.softPink : gig.bg;
   const fg = live || busy ? C.ink : C.white;
 
   return (
@@ -100,7 +117,7 @@ export default function WorkerHome() {
                   ring={{ at: me, metres: 120 * METRES_PER_STEP }}
                   pins={[
                     { id: 'me', at: me, art: <MeDot color={C.pink} />, label: 'You are here' },
-                    ...(busy ? [] : GIGS.map((g) => {
+                    ...(busy ? [] : gigs.map((g) => {
                       const b = bubble(g, scale);
                       return { id: g.id, at: gigPlace(g, base), label: b.label, top: b.on, onPress: () => setPicked(g.id), art: <View style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><View style={b.look}>{b.words}</View></View> };
                     })),
@@ -115,7 +132,7 @@ export default function WorkerHome() {
                 <Circle cx={125} cy={125} r={10} fill={live ? C.pink : '#8a6a80'} />
               </Svg>
             </View>}
-            {!real && live && !busy && GIGS.map((g) => {
+            {!real && live && !busy && gigs.map((g) => {
               const b = bubble(g);
               return <Press key={g.id} aria-pressed={b.on} accessibilityState={{ selected: b.on }} accessibilityLabel={b.label} onPress={() => setPicked(g.id)} style={[at(g.x, g.y, b.size), b.look]}>{b.words}</Press>;
             })}
@@ -140,17 +157,17 @@ export default function WorkerHome() {
 
       <View style={{ minHeight: 290 + insets.bottom, marginTop: -30, backgroundColor: panelBg, borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingHorizontal: 24, paddingTop: 22, paddingBottom: insets.bottom + 24, justifyContent: 'space-between', gap: 14 }}>
         <View style={{ gap: 2 }}>
-          <Heading size={32} color={fg}>{busy ? 'You have a job on' : live ? gig.job : 'Taking a break'}</Heading>
-          <Txt size={18} color={fg}>{busy ? `${shift.gig.job}, ${shift.gig.shop}` : live ? `${gig.shop}, ${near.walk} min walk` : 'Nobody can send you work until you go live.'}</Txt>
+          <Heading size={32} color={fg}>{busy ? 'You have a job on' : !live ? 'Taking a break' : found ? gig.job : 'Looking for work'}</Heading>
+          <Txt size={18} color={fg}>{busy ? `${shift.gig.job}, ${shift.gig.shop}` : !live ? 'Nobody can send you work until you go live.' : found ? `${gig.shop}, ${near.walk} min walk` : 'Keep this screen open. Jobs within 3 km show up here by themselves.'}</Txt>
         </View>
-        {live && !busy && (
+        {live && !busy && found && (
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            {[[rupees(gig.pay), 'paid today'], [plural(gig.hours, 'hour'), 'of work'], [gig.start, 'start']].map(([v, label]) => (
+            {[[rupees(gig.pay), gig.start === 'Tomorrow' ? 'paid that day' : 'paid today'], [plural(gig.hours, 'hour'), 'of work'], [gig.start, 'start']].map(([v, label]) => (
               <View key={label} style={{ flex: 1 }}><Txt f="heavy" size={25} lh={1.12} color={fg}>{v}</Txt><Txt f="medium" size={15} color={fg}>{label}</Txt></View>
             ))}
           </View>
         )}
-        {busy ? <Btn label="Go to my job" bg={C.ink} onPress={() => router.push('/worker/shift')} /> : live ? <Btn label="I’m in" bg={C.ink} onPress={take} /> : <Btn label="Go live" bg={C.yellow} fg={C.ink} onPress={toggle} />}
+        {busy ? <Btn label="Go to my job" bg={C.ink} onPress={() => router.push('/worker/shift')} /> : live ? <Btn label={!found ? 'Waiting for jobs…' : taking ? 'One moment…' : 'I’m in'} disabled={!found || taking} bg={C.ink} onPress={take} /> : <Btn label="Go live" bg={C.yellow} fg={C.ink} onPress={toggle} />}
       </View>
     </View>
   );

@@ -5,13 +5,14 @@ export type Look = {
 };
 
 export type Person = {
-  id: number; name: string; age: number; gender: 'Man' | 'Woman'; km: number; skills: string[]; shifts: number;
+  id: number | string; name: string; age: number; gender?: 'Man' | 'Woman'; km: number; skills: string[]; shifts: number;
   line: string; tags: string[]; trade: string; reply: 'yes' | 'no' | 'silent'; look: Look;
 };
 
 export type Gig = {
   id: string; tag: string; skill: string; job: string; shop: string; address: string; pay: number; hours: number;
   walk: number; km: number; start: string; x: number; y: number; bg: string; fg: string;
+  at?: { latitude: number; longitude: number }; // real jobs have a real place
 };
 
 export type Filters = {

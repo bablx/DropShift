@@ -2,26 +2,29 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { RealAsk } from '@/components/real-ask';
 import { Ring } from '@/components/ring';
 import { Screen } from '@/components/screen';
 import { Btn, Heading, LinkBtn, Txt } from '@/components/ui';
 import { PEOPLE } from '@/data/sample';
 import { useCountdown } from '@/lib/hooks';
 import { nextNearest, OFFER_SECONDS, plural, walkMinutes } from '@/lib/rules';
+import { REAL } from '@/lib/supabase';
+import type { Person } from '@/lib/types';
 import { useDemo } from '@/state/demo';
 import { C } from '@/theme';
 
 const ANSWER_AFTER = 4; // pretend workers answer after four seconds
 
 /** Asks one person, or in "nearest" mode asks the closest and moves to the next if they say no. */
-export default function Ask() {
+function SampleAsk() {
   const { person: id, mode, time } = useLocalSearchParams<{ person?: string; mode?: string; time?: string }>();
   const { draft, startHire, setHireStage } = useDemo();
   const nearest = mode === 'nearest';
   const when = time === 'Tomorrow' ? 'Tomorrow' : draft.time;
 
   const [who, setWho] = useState(() => (nearest ? nextNearest(PEOPLE, draft.skill, []) : PEOPLE.find((p) => String(p.id) === id)));
-  const [asked, setAsked] = useState<number[]>([]);
+  const [asked, setAsked] = useState<Person['id'][]>([]);
   const [saidNo, setSaidNo] = useState('');
   const [state, setState] = useState<'asking' | 'yes' | 'no'>(who ? 'asking' : 'no');
   const left = useCountdown(OFFER_SECONDS, who?.id, state === 'asking');
@@ -84,3 +87,5 @@ export default function Ask() {
     </Screen>
   );
 }
+
+export default REAL ? RealAsk : SampleAsk;

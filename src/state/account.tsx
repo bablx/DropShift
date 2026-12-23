@@ -22,7 +22,7 @@ function within<T>(work: PromiseLike<T>, seconds = 15): Promise<T> {
 }
 
 /** Runs one server action. Gives back the result, or a message a person can act on. */
-async function attempt<T>(work: () => PromiseLike<{ data: T; error: unknown }>): Promise<{ data: T; problem: '' } | { data: null; problem: string }> {
+export async function attempt<T>(work: () => PromiseLike<{ data: T; error: unknown }>): Promise<{ data: T; problem: '' } | { data: null; problem: string }> {
   try {
     const { data, error } = await within(work());
     return error ? { data: null, problem: problemText(error) } : { data, problem: '' };

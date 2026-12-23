@@ -1,15 +1,18 @@
-import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { JobCard } from '@/components/job-card';
+import { Leave } from '@/components/leave';
 import { Screen } from '@/components/screen';
 import { SlideToAccept } from '@/components/slide-to-accept';
 import { Heading, LinkBtn, Txt } from '@/components/ui';
 import { GIGS } from '@/data/sample';
-import { useCountdown } from '@/lib/hooks';
+import { useCountdown, useNow } from '@/lib/hooks';
 import { OFFER_SECONDS, plural, rupees } from '@/lib/rules';
+import { REAL } from '@/lib/supabase';
 import { useDemo } from '@/state/demo';
+import { useLive } from '@/state/live';
 import { useFollowMe } from '@/state/place';
 import { C } from '@/theme';
 
@@ -17,8 +20,12 @@ export default function Offer() {
   const { gig: id } = useLocalSearchParams<{ gig?: string }>();
   const { startShift, setNotice } = useDemo();
   useFollowMe(true);
-  const gig = GIGS.find((g) => g.id === id);
-  const left = useCountdown(OFFER_SECONDS, id);
+  const { offer, answer } = useLive();
+  const [asked] = useState(offer); // the one this screen opened for
+  const gig = REAL ? asked?.gig : GIGS.find((g) => g.id === id);
+  const sample = useCountdown(OFFER_SECONDS, id, !REAL);
+  const now = useNow(REAL, 250);
+  const left = REAL ? Math.max(0, Math.min(OFFER_SECONDS, Math.ceil(((asked?.until ?? 0) - now) / 1000))) : sample;
   const answered = useRef(false); // one answer only: a late slide cannot take an expired job
 
   const leave = (message = '') => {
@@ -27,17 +34,26 @@ export default function Offer() {
     setNotice(message);
     router.dismissTo('/worker/home');
   };
-  const take = () => {
+  const no = () => { if (REAL && !answered.current) void answer(false); leave(); };
+  const take = async () => {
     if (answered.current || !gig) return;
     answered.current = true;
+    if (REAL) {
+      const problem = await answer(true);
+      if (!problem) return router.replace('/worker/shift');
+      answered.current = false;
+      return leave(problem);
+    }
     startShift(gig);
     router.replace('/worker/shift');
   };
   useEffect(() => {
+    // It also closes when the shop cancels.
     if (left === 0) leave('Time ran out, so that job went to someone else.');
+    else if (REAL && asked && offer?.id !== asked.id) leave(left > 2 ? 'The shop cancelled that job.' : 'Time ran out, so that job went to someone else.');
   });
 
-  if (!gig) return <Redirect href="/worker/home" />;
+  if (!gig) return <Leave to="/worker/home" />;
   const start = gig.start === 'Right now' ? 'Start now' : `Start ${gig.start.toLowerCase()}`;
   return (
     <Screen bg={C.pink} light>
@@ -54,7 +70,7 @@ export default function Offer() {
       <View style={{ gap: 6 }}>
         <SlideToAccept label="Slide to take it" onDone={take} />
         <View style={{ flexDirection: 'row', justifyContent: 'space-evenly' }}>
-          <LinkBtn label="Not this one" color={C.white} size={17} onPress={() => leave()} />
+          <LinkBtn label="Not this one" color={C.white} size={17} onPress={no} />
           <LinkBtn label="Take it" color={C.white} size={17} onPress={take} />
         </View>
       </View>

@@ -9,13 +9,16 @@ import { Screen } from '@/components/screen';
 import { Btn, Heading, Press, Sheet, Tag, Txt } from '@/components/ui';
 import { useAppWidth } from '@/lib/hooks';
 import { plural, rupees } from '@/lib/rules';
+import { REAL } from '@/lib/supabase';
 import { useDemo } from '@/state/demo';
+import { useLive } from '@/state/live';
 import { APP_NAME, C } from '@/theme';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export default function WorkerCard() {
   const { worker, shift, earned, done, cancelShift } = useDemo();
+  const { workerStep } = useLive();
   const card = useRef<ComponentRef<typeof View>>(null);
   const [message, setMessage] = useState('');
   const width = useAppWidth();
@@ -38,7 +41,7 @@ export default function WorkerCard() {
       setMessage('The card could not be shared this time. Please try again.');
     }
   };
-  const more = () => { router.dismissTo('/worker/home'); if (justPaid) cancelShift(); };
+  const more = () => { router.dismissTo('/worker/home'); if (justPaid) { cancelShift(); if (REAL) void workerStep('close'); } };
 
   return (
     <Screen bg={C.plum} light>
@@ -61,7 +64,8 @@ export default function WorkerCard() {
         </View>
       </View>
 
-      <View style={{ gap: 10 }}>
+      {/* The streak is a sample until step 5 counts real days. */}
+      {!REAL && <View style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
           <Txt f="semi" color={C.white}>{worked} days in a row</Txt>
           <Txt f="semi" color={C.yellow}>{5 - worked} more for early access</Txt>
@@ -73,7 +77,7 @@ export default function WorkerCard() {
             </View>
           ))}
         </View>
-      </View>
+      </View>}
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <Btn label="Share my card" size={20} bg={C.yellow} fg={C.ink} onPress={share} style={{ flex: 1 }} />
         <Btn label="Find more" size={20} bg={C.chip} onPress={more} style={{ flex: 1 }} />
